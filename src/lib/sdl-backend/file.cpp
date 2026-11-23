@@ -365,6 +365,15 @@ x86::reg32 File::seek(x86::reg32 mode, x86::sreg32 offset)
 {
     if (m_null)
         return 0;
+    /* NFS II SE copies the race music to temp.mus and asks for the position after every block
+       (SetFilePointer(0, FILE_CURRENT)); answer that from the write buffer instead of writing the
+       block to the SD card first */
+    if (!m_writeBuffer.empty())
+    {
+        const x86::reg32 position = m_writeBufferStart + x86::reg32(m_writeBuffer.size());
+        if ((mode == 1 && offset == 0) || (mode == 0 && x86::reg32(offset) == position))
+            return position;
+    }
     flushWrites();
     int seekMode = 0;
     switch(mode)
@@ -409,6 +418,8 @@ x86::reg32 File::write(const void* buffer, x86::reg32 max, x86::reg32* totalWrit
         return 1;
     }
     const char* bytes = static_cast<const char*>(buffer);
+    if (m_writeBuffer.empty())
+        m_writeBufferStart = _lseek(m_file, 0, SEEK_CUR);
     m_writeBuffer.insert(m_writeBuffer.end(), bytes, bytes + max);
     if (m_writeBuffer.size() >= 1024 * 1024)
         flushWrites();
