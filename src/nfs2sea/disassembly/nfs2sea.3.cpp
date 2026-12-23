@@ -27937,6 +27937,8 @@ void Application::sub_426960(WinApplication* app, x86::CPU& cpu)
   NFS2_USE(cpu);
   NFS2_USE(app);
   WinApplication::profileEntry(0x00426960);
+  win32::native::nfs2seaTileTo1555(app, cpu);
+  return;
     // 00426960  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;

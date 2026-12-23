@@ -52,6 +52,7 @@ FUNCTION_NAMES = {
 # memmove at 0x48347c (about 150,000 calls per second), which is very slow as translated byte and dword loops
 NATIVE_FUNCTIONS = {
     0x48347c: 'win32::native::watcomMemmove',
+    0x426960: 'win32::native::nfs2seaTileTo1555',
 }
 
 # diagnosis: functions whose entry is logged ("enter:" lines), see WinApplication::traceEntry

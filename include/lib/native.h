@@ -14,6 +14,11 @@ namespace native
 /* Watcom memmove (NFS II SE 0x48347c): eax = source, edx = destination, ebx = byte count */
 void watcomMemmove(WinApplication* app, x86::CPU& cpu);
 
+/* NFS II SE 3Dfx 0x426960: turns a 16 bit picture (header: width at +4, height at +6, pixels from +0x10) from
+   RGB 565 into ARGB 1555 in place, black transparent. The menus run it on 300 tiles of 32x32 for every full-screen
+   picture they hand to Glide, often several per frame. */
+void nfs2seaTileTo1555(WinApplication* app, x86::CPU& cpu);
+
 }
 }
 
