@@ -4,6 +4,7 @@
 #include <atomic>
 #include <lib/winapp.h>
 #include <lib/mutex.h>
+#include <lib/thread.h>
 #include <lib/event.h>
 #include <lib/library.h>
 #include <lib/registry.h>
@@ -46,6 +47,15 @@ x86::reg32 GenericResource::getResourceIndex() const
 }
 
 
+/* measurement: how long threads wait for the game lock */
+namespace
+{
+    thread_local uint64_t t_lockWaitNs = 0, t_lockWaitLongestNs = 0;
+    thread_local x86::reg32 t_lockWaitLongestOwner = 0;
+    std::atomic<uint64_t> s_lockWaitNs(0), s_lockWaitLongestNs(0);
+    std::atomic<x86::reg32> s_lockWaitLongestWaiter(0), s_lockWaitLongestOwner(0);
+}
+
 static WinApplication* s_profileApp = nullptr;
 uint32_t WinApplication::s_entryCounts[0xc8000 >> 2];
 
@@ -81,8 +91,15 @@ void WinApplication::profileReport()
             entries.push_back(std::make_pair(n - s_lastEntries[i], 0x400000 + (i << 2)));
         s_lastEntries[i] = n;
     }
+    const uint64_t lockWaitNs = s_lockWaitNs.exchange(0, std::memory_order_relaxed);
+    const uint64_t lockWaitLongestNs = s_lockWaitLongestNs.exchange(0, std::memory_order_relaxed);
     if (seconds <= 0.0)
         return;
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                "profile: game lock: threads waited %.1f ms per second for it, longest wait %.1f ms (thread %u waited, thread %u held it)",
+                lockWaitNs / 1e6 / seconds, lockWaitLongestNs / 1e6,
+                unsigned(s_lockWaitLongestWaiter.load(std::memory_order_relaxed)),
+                unsigned(s_lockWaitLongestOwner.load(std::memory_order_relaxed)));
     std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.ticks > b.ticks; });
     std::sort(entries.begin(), entries.end(), [](const std::pair<uint32_t, x86::reg32>& a, const std::pair<uint32_t, x86::reg32>& b) { return a.first > b.first; });
     std::string line;
@@ -268,13 +285,38 @@ int WinApplication::runThread(x86::CPU& cpu, x86::reg32 entryPoint, x86::reg32 p
     }
 }
 
+void WinApplication::takeLockWait(uint64_t& totalNs, uint64_t& longestNs, x86::reg32& longestOwner)
+{
+    totalNs = t_lockWaitNs;
+    longestNs = t_lockWaitLongestNs;
+    longestOwner = t_lockWaitLongestOwner;
+    t_lockWaitNs = t_lockWaitLongestNs = 0;
+    t_lockWaitLongestOwner = 0;
+}
+
 void WinApplication::lockContext(const x86::CPU& cpu)
 {
     Mutex* executionContext = getMemory<Mutex*>(cpu.efs + 8);
     NFS2_ASSERT(executionContext);
     if (executionContext)
     {
+        const x86::reg32 owner = executionContext->owner();
+        const Uint64 start = SDL_GetTicksNS();
         executionContext->lock();
+        const uint64_t waited = SDL_GetTicksNS() - start;
+        t_lockWaitNs += waited;
+        if (waited > t_lockWaitLongestNs)
+        {
+            t_lockWaitLongestNs = waited;
+            t_lockWaitLongestOwner = owner;
+        }
+        s_lockWaitNs.fetch_add(waited, std::memory_order_relaxed);
+        if (waited > s_lockWaitLongestNs.load(std::memory_order_relaxed))
+        {
+            s_lockWaitLongestNs.store(waited, std::memory_order_relaxed);
+            s_lockWaitLongestWaiter.store(Thread::currentThreadId(), std::memory_order_relaxed);
+            s_lockWaitLongestOwner.store(owner, std::memory_order_relaxed);
+        }
     }
 }
 

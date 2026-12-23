@@ -200,6 +200,8 @@ public:
     /* logs the API functions and callbacks with the most time and the guest functions with the most calls since
        the last report ("profile:" lines) */
     static void profileReport();
+    /* time the calling thread waited for the game lock since the last call, and its longest wait */
+    static void takeLockWait(uint64_t& totalNs, uint64_t& longestNs, x86::reg32& longestOwner);
 
     /* diagnosis: the first calls of every API function and callback, with the thread and the first arguments */
     void traceCall(const win32::Method& m, x86::CPU& cpu);

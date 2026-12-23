@@ -99,6 +99,8 @@ int Thread::run(void* data)
 {
     Thread* thread = (Thread*)data;
     s_threadId = thread->m_data.m_threadId;
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "thread %u: entry 0x%x, parameter 0x%x", unsigned(s_threadId),
+                unsigned(thread->m_data.m_entryPoint), unsigned(thread->m_data.m_parameter));
     if (thread->m_semaphore)
     {
         SDL_WaitSemaphore(thread->m_semaphore);

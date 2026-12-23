@@ -17,6 +17,8 @@ public:
     void unlock();
 
     x86::reg32 getResourceIndex() const { return m_resourceIndex; }
+    /* thread that holds the mutex, 0 if none (read without the lock: for measurements only) */
+    x86::reg32 owner() const { return __atomic_load_n(&m_owner, __ATOMIC_RELAXED); }
 
 private:
     SDL_Mutex*  m_mutex;
