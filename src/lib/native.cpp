@@ -9,6 +9,14 @@ namespace win32
 namespace native
 {
 
+bool g_nfs2seaMenuInput = false;
+
+void nfs2seaJoystickPress(WinApplication* app)
+{
+    /* the tick at which the menu next looks at the joystick (0x405900, 0x405950): now */
+    app->getMemory<x86::reg32>(0x4cffb4) = 0;
+}
+
 void watcomMemmove(WinApplication* app, x86::CPU& cpu)
 {
     const x86::reg32 source = cpu.eax;

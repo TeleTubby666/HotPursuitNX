@@ -1,3 +1,4 @@
+#include <lib/native.h>
 #include <winapi/dinput/idirectinputdevice.h>
 #include <winapi/dinput/idirectinputeffect.h>
 #include <winapi/wrapper.h>
@@ -385,6 +386,9 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
                                 s_lastButtons, buttons, dirX, dirY, s_readsSinceChange);
                     s_readsSinceChange = 0;
                 }
+                if (native::g_nfs2seaMenuInput
+                    && ((buttons & ~s_lastButtons) || (direction != s_lastDirection && direction != 4)))
+                    native::nfs2seaJoystickPress(app);
                 s_lastButtons = buttons;
                 s_lastDirection = direction;
             }

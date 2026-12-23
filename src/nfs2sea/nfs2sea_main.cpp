@@ -2,6 +2,7 @@
 #include <lib/file.h>
 #include <lib/gamepad.h>
 #include <lib/log.h>
+#include <lib/native.h>
 #include <lib/window.h>
 #include <nfs2sea.h>
 #include <cstdlib>
@@ -22,6 +23,7 @@ static std::string getExeDirectory(const char* argv0)
 
 int main(int argc, char* argv[])
 {
+    win32::native::g_nfs2seaMenuInput = true;
 #ifdef __SWITCH__
     (void)argc;
     setenv("NVK_I_WANT_A_BROKEN_VULKAN_DRIVER", "1", 1);
