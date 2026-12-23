@@ -2,6 +2,9 @@
 #include <lib/winapp.h>
 #include <lib/renderer.h>
 #include <lib/glidetmu.h>
+#include <lib/memmap.h>
+#include <lib/window.h>
+#include <string>
 #include <SDL3/SDL.h>
 #include <cstring>
 #include <SDL3/SDL_opengl.h>
@@ -391,8 +394,61 @@ namespace
     GlidePerf s_glidePerf = {};
 }
 
+namespace
+{
+    /* measurement: NFS II SE keeps its settings (the layout of config.dat) at this address while it runs. Log what
+       changes in them, to see what the controls menu writes, e.g. for "Standard". */
+    const x86::reg32 s_configAddress = 0x7359b0;
+    const x86::reg32 s_configSize = 0x2ac;
+    x86::reg8 s_configCopy[0x2ac];
+    bool s_configKnown = false;
+
+    void watchConfig(WinApplication* app, uint64_t frame)
+    {
+        if (g_isNFS3 || !app || frame % 15 != 0 || !MemMap::findBlock(s_configAddress)
+            || !MemMap::findBlock(s_configAddress + s_configSize - 1))
+            return;
+        MemoryAccessor<void> accessor = app->getMemory<void>(s_configAddress);
+        const x86::reg8* config = static_cast<const x86::reg8*>(&accessor);
+        if (!s_configKnown)
+        {
+            memcpy(s_configCopy, config, s_configSize);
+            s_configKnown = true;
+            return;
+        }
+        if (!memcmp(s_configCopy, config, s_configSize))
+            return;
+        std::string line;
+        char buf[64];
+        for (x86::reg32 i = 0; i < s_configSize;)
+        {
+            if (config[i] == s_configCopy[i])
+            {
+                ++i;
+                continue;
+            }
+            x86::reg32 end = i;
+            while (end < s_configSize && end - i < 16 && config[end] != s_configCopy[end])
+                ++end;
+            SDL_snprintf(buf, sizeof(buf), " +0x%03x:", unsigned(i));
+            line += buf;
+            for (x86::reg32 j = i; j < end; ++j)
+            {
+                SDL_snprintf(buf, sizeof(buf), " %02x>%02x", s_configCopy[j], config[j]);
+                line += buf;
+            }
+            i = end;
+            if (line.size() > 900)
+                break;
+        }
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "nfs2 settings changed:%s", line.c_str());
+        memcpy(s_configCopy, config, s_configSize);
+    }
+}
+
 void GlideRenderer::swap()
 {
+    watchConfig(m_renderer->m_application, m_frame);
     const Uint64 perfStart = SDL_GetTicksNS();
     {
         uint64_t lockWaitNs, lockWaitLongestNs;
