@@ -1,5 +1,6 @@
 #include "nfs2sea.h"
 #include <lib/thread.h>
+#include <lib/native.h>
 
 namespace nfs2sea
 {
@@ -1710,6 +1711,8 @@ void Application::sub_48347c(WinApplication* app, x86::CPU& cpu)
   NFS2_USE(cpu);
   NFS2_USE(app);
   WinApplication::profileEntry(0x0048347c);
+  win32::native::watcomMemmove(app, cpu);
+  return;
     // 0048347c  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;

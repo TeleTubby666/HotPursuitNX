@@ -5,7 +5,8 @@ class Application(Module):
     def __init__(self, application_name, exe_path, rebase_after):
         Module.__init__(self, application_name, exe_path, rebase_after)
 
-    def write(self, thread_segments=[], skip_instructions=[], dlls=[], function_names={}, trace_functions=[], profile_functions=False):
+    def write(self, thread_segments=[], skip_instructions=[], dlls=[], function_names={}, trace_functions=[], profile_functions=False,
+              native_functions={}):
         try:
             os.makedirs('src/%s/disassembly' % (self.application_name))
         except OSError:
@@ -85,7 +86,8 @@ class Application(Module):
                 for index in range(0, 1+int(len(self.subroutines)/100)):
                     methods = open('src/%s/disassembly/%s.%d.cpp' % (app_name, app_name, index), 'w')
                     methods.write('#include "%s.h"\n'
-                                  '#include <lib/thread.h>\n\n'
+                                  '#include <lib/thread.h>\n'
+                                  '#include <lib/native.h>\n\n'
                                   'namespace %s\n'
                                   '{\n\n' % (app_name, app_name))
                     for subroutine in self.subroutines[100*index:100*(index+1)]:
@@ -109,6 +111,10 @@ class Application(Module):
                             methods.write('  WinApplication::profileEntry(0x%08x);\n' % function_entry)
                         if function_entry in trace_functions:
                             methods.write('  app->traceEntry(0x%08x, cpu);\n' % function_entry)
+                        if function_entry in native_functions:
+                            # a host implementation does the work (and the final ret); the translated code stays below for reference
+                            methods.write('  %s(app, cpu);\n'
+                                          '  return;\n' % native_functions[function_entry])
                         if subroutine.thread_unsafe:
                             methods.write('  win32::LockContext lock(*app);\n')
                         if subroutine.dynamic_labels:

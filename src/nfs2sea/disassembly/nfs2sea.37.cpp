@@ -1,5 +1,6 @@
 #include "nfs2sea.h"
 #include <lib/thread.h>
+#include <lib/native.h>
 
 namespace nfs2sea
 {
