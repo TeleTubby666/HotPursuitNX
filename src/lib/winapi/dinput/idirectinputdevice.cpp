@@ -366,6 +366,28 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
                         *axes[axis] = r.lo + (LONG) ((double) (*axes[axis]) * (double) (r.hi - r.lo) / 65534.0);
                 }
             }
+            {
+                /* measurement: every change of the buttons (the D-pad included) or of the stick direction the game reads, to see whether a
+                   press reaches the game */
+                static unsigned long long s_lastButtons = 0;
+                static int s_lastDirection = -1;
+                static int s_changeLogs = 400;
+                static unsigned s_readsSinceChange = 0;
+                ++s_readsSinceChange;
+                const int dirX = gpState.axes[0] < -16384 ? -1 : gpState.axes[0] > 16384 ? 1 : 0;
+                const int dirY = gpState.axes[1] < -16384 ? -1 : gpState.axes[1] > 16384 ? 1 : 0;
+                const int direction = (dirX + 1) * 3 + (dirY + 1);
+                const unsigned long long buttons = (unsigned long long) gpState.buttons;
+                if ((buttons != s_lastButtons || direction != s_lastDirection) && s_changeLogs > 0)
+                {
+                    --s_changeLogs;
+                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "NFS2 joystick change: buttons 0x%llx -> 0x%llx, stick %d,%d (%u reads since the last change)",
+                                s_lastButtons, buttons, dirX, dirY, s_readsSinceChange);
+                    s_readsSinceChange = 0;
+                }
+                s_lastButtons = buttons;
+                s_lastDirection = direction;
+            }
             if (padJoyOnly())
             {
                 /* the D-pad (buttons 12..15: left, up, right, down) acts like the left stick */

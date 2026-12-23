@@ -19,6 +19,11 @@ void watcomMemmove(WinApplication* app, x86::CPU& cpu);
    picture they hand to Glide, often several per frame. */
 void nfs2seaTileTo1555(WinApplication* app, x86::CPU& cpu);
 
+/* runs when NFS II SE 3Dfx 0x4090b0 returns. That routine sets the default controls (the "Standard" button of the
+   controls menu, and a missing config.dat): keyboard keys for player 1 as well. With a controller, player 1 gets
+   controller defaults instead. Does not do the ret. */
+void nfs2seaControllerDefaults(WinApplication* app, x86::CPU& cpu);
+
 }
 }
 

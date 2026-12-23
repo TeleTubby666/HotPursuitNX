@@ -6,7 +6,7 @@ class Application(Module):
         Module.__init__(self, application_name, exe_path, rebase_after)
 
     def write(self, thread_segments=[], skip_instructions=[], dlls=[], function_names={}, trace_functions=[], profile_functions=False,
-              native_functions={}):
+              native_functions={}, after_functions={}):
         try:
             os.makedirs('src/%s/disassembly' % (self.application_name))
         except OSError:
@@ -134,6 +134,9 @@ class Application(Module):
                                 methods.write('L_0x%08x:\n' % (instruction.address))
                             if function_entry != function_start and instruction.address == function_entry:
                                 methods.write('L_entry_0x%08x:\n' % (instruction.address))
+                            if function_entry in after_functions and instruction.mnemonic == 'ret':
+                                # a host function runs when the guest function returns (it may change what the function left)
+                                methods.write('    %s(app, cpu);\n' % after_functions[function_entry])
                             if instruction.address in thread_segments:
                                 methods.write('    app->unlockContext(cpu);\n'
                                               '    win32::Thread::sleep(0);\n'

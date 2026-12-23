@@ -50,6 +50,10 @@ FUNCTION_NAMES = {
 
 # guest functions done by the host: the menus of the 3Dfx version copy every texture row by row through the Watcom
 # memmove at 0x48347c (about 150,000 calls per second), which is very slow as translated byte and dword loops
+AFTER_FUNCTIONS = {
+    0x4090b0: 'win32::native::nfs2seaControllerDefaults',
+}
+
 NATIVE_FUNCTIONS = {
     0x48347c: 'win32::native::watcomMemmove',
     0x426960: 'win32::native::nfs2seaTileTo1555',
@@ -63,4 +67,4 @@ if __name__ == '__main__':
                                            KNOWN_SUBROUTINES, SPLIT_INSTRUCTIONS, THREAD_ROUTINES)
     eacsnd = disassembler.disassemble('eacsnd', 'nfs2sea/eacsnd.dll', type=dll.DLL, rebase_after=application)
     application.write(THREAD_SEGMENTS, dlls=[eacsnd], function_names=FUNCTION_NAMES, trace_functions=TRACE_FUNCTIONS,
-                      profile_functions=True, native_functions=NATIVE_FUNCTIONS)
+                      profile_functions=True, native_functions=NATIVE_FUNCTIONS, after_functions=AFTER_FUNCTIONS)

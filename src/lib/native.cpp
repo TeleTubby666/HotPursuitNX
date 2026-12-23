@@ -1,6 +1,8 @@
 #include <lib/native.h>
 #include <lib/winapp.h>
+#include <lib/log.h>
 #include <cstring>
+#include <SDL3/SDL.h>
 
 namespace win32
 {
@@ -61,6 +63,24 @@ void nfs2seaTileTo1555(WinApplication* app, x86::CPU& cpu)
     /* ebx, ecx, edx, esi, edi and ebp are saved and restored by the guest routine; eax ends past the last pixel */
     cpu.eax = pixels;
     cpu.esp += 4; /* ret */
+}
+
+void nfs2seaControllerDefaults(WinApplication* app, x86::CPU& cpu)
+{
+    NFS2_USE(cpu);
+    /* the buttons of the joystick the game found (0 without one), as the start-up code stores them */
+    if (!app->getMemory<x86::reg16>(0x510d06))
+        return;
+    /* player 1 controls, ten entries of four bytes: type (1 axis, 2 button, 4 key), number, then for an axis the
+       direction. Steering on the left stick, then the buttons in the order of the controls menu:
+       gas ZR (9), brake ZL (8), then X (2), A (0), B (1), Y (3), R (7) and L (6). */
+    static const x86::reg32 s_controls[10] = {
+        0x00680001, 0x0098ff01,
+        0x00000902, 0x00000802, 0x00000202, 0x00000002, 0x00000102, 0x00000302, 0x00000702, 0x00000602,
+    };
+    for (int i = 0; i < 10; ++i)
+        app->getMemory<x86::reg32>(0x510bdc + 4 * i) = s_controls[i];
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "NFS2: default controls for player 1 set to the controller");
 }
 
 }

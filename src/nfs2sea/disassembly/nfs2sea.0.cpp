@@ -32923,6 +32923,7 @@ L_0x004090ea:
     // 0040935e  5b                     -pop ebx
     cpu.ebx = app->getMemory<x86::reg32>(cpu.esp);
     cpu.esp += 4;
+    win32::native::nfs2seaControllerDefaults(app, cpu);
     // 0040935f  c3                     -ret 
     cpu.esp += 4;
     return;
