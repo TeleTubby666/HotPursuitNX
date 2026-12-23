@@ -2,6 +2,7 @@
 #define LIB_GLIDERENDERER_H_
 
 #include <unordered_map>
+#include <vector>
 
 #include <lib/winapp.h>
 #include <winapi/types.h>
@@ -137,6 +138,15 @@ private:
     };
     std::unordered_map<uint64_t, CachedTexture> m_textureCache;
     uint64_t m_frame = 0;
+    /* converted textures waiting for glTexSubImage2D: they are uploaded together at grBufferSwap, before the frame is
+       drawn, instead of making the GL context current for every single download */
+    struct PendingUpload
+    {
+        x86::reg32 x, y, size;
+        std::vector<x86::reg32> pixels;
+    };
+    std::vector<PendingUpload> m_pendingUploads;
+    void uploadPending();
 };
 
 }

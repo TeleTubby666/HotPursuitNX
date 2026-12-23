@@ -395,6 +395,7 @@ void GlideRenderer::swap()
     s_glidePerf.triangles += m_vertexCount / 3;
     s_glidePerf.drawCalls += unsigned(m_drawCalls.size()) + (m_vertexCount ? 1 : 0);
     m_renderer->setCurrent();
+    uploadPending();
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_renderer->m_texture, 0);
     const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
@@ -661,12 +662,10 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
         *info = slot;
     }
 
-    m_renderer->setCurrent();
-    glBindTexture(GL_TEXTURE_2D, m_atlas);
-
     x86::reg32 x = (*info)->x;
     x86::reg32 y = (*info)->y;
-    x86::reg32* textureData = reinterpret_cast<x86::reg32*>(malloc(largeMipmapSize*largeMipmapSize*4));
+    m_pendingUploads.push_back(PendingUpload{x, y, largeMipmapSize, std::vector<x86::reg32>(size_t(largeMipmapSize) * largeMipmapSize)});
+    x86::reg32* textureData = m_pendingUploads.back().pixels.data();
     x86::reg32 lod = 0;
     for (; largeMipmapSize >= smallMipmapSize; ++lod, largeMipmapSize >>= 1)
     {
@@ -714,7 +713,6 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
                 NFS2_ASSERT(false);
             }
         }
-        glTexSubImage2D(GL_TEXTURE_2D, lod, x, y, largeMipmapSize, largeMipmapSize, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8, textureData);
         data = pixelData + largeMipmapSize * largeMipmapSize;
         break;
     }
@@ -723,10 +721,22 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
         /* TODO */
         //glTexSubImage2D(GL_TEXTURE_2D, lod, 0, 0, mmSize, mmSize, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8, textureData);
     }
-    free(textureData);
-    m_renderer->clearCurrent();
     ++s_glidePerf.uploads;
     s_glidePerf.uploadNs += SDL_GetTicksNS() - uploadStart;
+}
+
+void GlideRenderer::uploadPending()
+{
+    /* the GL context is current */
+    if (m_pendingUploads.empty())
+        return;
+    const Uint64 start = SDL_GetTicksNS();
+    glBindTexture(GL_TEXTURE_2D, m_atlas);
+    for (const PendingUpload& upload : m_pendingUploads)
+        glTexSubImage2D(GL_TEXTURE_2D, 0, upload.x, upload.y, upload.size, upload.size, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8,
+                        upload.pixels.data());
+    m_pendingUploads.clear();
+    s_glidePerf.uploadNs += SDL_GetTicksNS() - start;
 }
 
 void GlideRenderer::setClip(int minX, int minY, int maxX, int maxY)
