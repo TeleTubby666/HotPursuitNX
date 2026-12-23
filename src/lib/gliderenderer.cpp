@@ -124,7 +124,9 @@ struct GlVertex
 };
 
 static const x86::reg32 s_maxVertexCount = 32000;
-static const x86::reg32 s_atlasSize = 2048;
+/* 4096: the NFS II SE menus use more different 256x256 textures than a 2048 atlas holds (64), so they were
+   evicted and uploaded again every frame */
+static const x86::reg32 s_atlasSize = 4096;
 
 GlideRenderer::GlideRenderer(Renderer* renderer)
     :   m_renderer(renderer)
@@ -378,6 +380,8 @@ namespace
     {
         Uint64 windowStart, lastSwap, swapNs, uploadNs, maxGapNs;
         unsigned frames, triangles, drawCalls, uploads, skippedUploads;
+        unsigned evictions, uploadsBySize[4];     /* uploads of 256, 128, 64 and smaller textures */
+        Uint64 hashNs;
     };
     GlidePerf s_glidePerf = {};
 }
@@ -492,6 +496,12 @@ void GlideRenderer::swap()
                     f / seconds, s_glidePerf.maxGapNs / 1e6, s_glidePerf.triangles / f, s_glidePerf.drawCalls / f,
                     s_glidePerf.swapNs / 1e6 / f, double(s_glidePerf.uploads) / f, s_glidePerf.uploadNs / 1e6 / f,
                     double(s_glidePerf.skippedUploads) / f);
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "perf glide textures: per frame %.1f uploads of 256, %.1f of 128, %.1f of 64, %.1f smaller; "
+                    "%.1f evicted from the atlas; hashing %.2f ms; %u textures cached",
+                    double(s_glidePerf.uploadsBySize[0]) / f, double(s_glidePerf.uploadsBySize[1]) / f,
+                    double(s_glidePerf.uploadsBySize[2]) / f, double(s_glidePerf.uploadsBySize[3]) / f,
+                    double(s_glidePerf.evictions) / f, s_glidePerf.hashNs / 1e6 / f, unsigned(m_textureCache.size()));
         WinApplication::profileReport();
         const Uint64 lastSwap = s_glidePerf.lastSwap;
         s_glidePerf = GlidePerf();
@@ -593,6 +603,7 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
         hash ^= hash >> 29;
         hash *= 0xbf58476d1ce4e5b9ull;
         hash ^= hash >> 32;
+        s_glidePerf.hashNs += SDL_GetTicksNS() - uploadStart;
         std::unordered_map<x86::reg32, uint64_t>::iterator known = m_textureHash.find(address);
         if (*info && known != m_textureHash.end() && known->second == hash)
         {
@@ -629,6 +640,7 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
                 {
                     m_tmus[tmu]->returnTextureSlot(it->second.slot);
                     it = m_textureCache.erase(it);
+                    ++s_glidePerf.evictions;
                 }
                 else
                 {
@@ -645,6 +657,7 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
             return;
         }
         m_textureCache[hash] = CachedTexture{slot, 1, m_frame};
+        ++s_glidePerf.uploadsBySize[largeMipmap < 3 ? largeMipmap : 3];
         *info = slot;
     }
 
