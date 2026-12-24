@@ -23,9 +23,6 @@ struct Method
 {
     std::string name;
     MethodPtr method;
-    /* diagnosis (profile): calls and time spent inside, counted by dynamic_call */
-    mutable uint64_t calls = 0;
-    mutable uint64_t ticks = 0;
 
     void operator()(WinApplication* application, x86::CPU& cpu) const
     {
@@ -173,43 +170,15 @@ public:
         if (it == m_methods.end())
         {
             /* the guest called a function pointer we know nothing about: skip the call instead of crashing */
-            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "call to unknown address 0x%08x ignored (esp=0x%08x, returns to 0x%08x, stack 0x%08x 0x%08x 0x%08x)",
-                         (unsigned) address, (unsigned) cpu.esp, (unsigned) getMemory<x86::reg32>(cpu.esp),
-                         (unsigned) getMemory<x86::reg32>(cpu.esp + 4), (unsigned) getMemory<x86::reg32>(cpu.esp + 8),
-                         (unsigned) getMemory<x86::reg32>(cpu.esp + 12));
+            SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "call to unknown address 0x%08x ignored (esp=0x%08x)", (unsigned) address, (unsigned) cpu.esp);
             cpu.eax = 0;
             cpu.esp += 4; /* drop the return address pushed by the caller */
             return;
         }
         const win32::Method& m = it->second;
-        traceCall(m, cpu);
-        const uint64_t start = SDL_GetPerformanceCounter();
+        //SDL_LogDebug("[%lu] Calling method: %s", SDL_ThreadID(), m.name.c_str());
         m(this, cpu);
-        __atomic_fetch_add(&m.calls, 1, __ATOMIC_RELAXED);
-        __atomic_fetch_add(&m.ticks, SDL_GetPerformanceCounter() - start, __ATOMIC_RELAXED);
     }
-
-    /* diagnosis (profile): every generated guest function counts its calls (generator option profile_functions) */
-    static uint32_t s_entryCounts[0xc8000 >> 2];
-    static inline void profileEntry(x86::reg32 address)
-    {
-        const x86::reg32 i = (address - 0x400000) >> 2;
-        if (i < (0xc8000 >> 2))
-            __atomic_fetch_add(&s_entryCounts[i], 1, __ATOMIC_RELAXED);
-    }
-    /* logs the API functions and callbacks with the most time and the guest functions with the most calls since
-       the last report ("profile:" lines) */
-    static void profileReport();
-    /* time the calling thread waited for the game lock since the last call, and its longest wait */
-    static void takeLockWait(uint64_t& totalNs, uint64_t& longestNs, x86::reg32& longestOwner);
-
-    /* diagnosis: the first calls of every API function and callback, with the thread and the first arguments */
-    void traceCall(const win32::Method& m, x86::CPU& cpu);
-
-    /* diagnosis: entry of a guest function the generator was asked to trace (trace_functions), with the
-       registers, the return address and the guest variables given with setTraceWatch */
-    void traceEntry(x86::reg32 address, x86::CPU& cpu);
-    static void setTraceWatch(const std::vector<x86::reg32>& addresses);
 
 protected:
     WinApplication(const char* appName, x86::reg32 baseAddress, const std::vector<Section>& sections);

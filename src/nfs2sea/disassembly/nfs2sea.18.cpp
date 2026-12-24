@@ -10,7 +10,6 @@ void Application::sub_4852e0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004852e0);
 L_0x004852e0:
     // 004852e0  31c0                   -xor eax, eax
     cpu.eax ^= x86::reg32(x86::sreg32(cpu.eax));
@@ -40,7 +39,6 @@ void Application::sub_4852f4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004852f4);
     // 004852f4  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -129,7 +127,6 @@ void Application::sub_485328(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485328);
     // 00485328  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -203,7 +200,6 @@ void Application::sub_485358(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485358);
     // 00485358  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -264,7 +260,6 @@ void Application::sub_48538c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048538c);
     // 0048538c  52                     -push edx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.edx;
     cpu.esp -= 4;
@@ -285,7 +280,6 @@ void Application::sub_485398(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485398);
 L_0x00485398:
     // 00485398  e803b1ffff             -call 0x4804a0
     cpu.esp -= 4;
@@ -309,7 +303,6 @@ void Application::sub_4853a4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853a4);
     // 004853a4  e847b0ffff             -call 0x4803f0
     cpu.esp -= 4;
     sub_4803f0(app, cpu);
@@ -326,7 +319,6 @@ void Application::sub_4853b0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853b0);
     // 004853b0  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -349,7 +341,6 @@ void Application::sub_4853c0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853c0);
     // 004853c0  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -372,7 +363,6 @@ void Application::sub_4853cc(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853cc);
     // 004853cc  e823000000             -call 0x4853f4
     cpu.esp -= 4;
     sub_4853f4(app, cpu);
@@ -398,7 +388,6 @@ void Application::sub_4853d8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853d8);
     // 004853d8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -421,7 +410,6 @@ void Application::sub_4853e8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853e8);
     // 004853e8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -444,7 +432,6 @@ void Application::sub_4853f4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004853f4);
     // 004853f4  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -684,7 +671,6 @@ void Application::sub_4854d0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004854d0);
     // 004854d0  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -926,7 +912,6 @@ void Application::sub_485620(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485620);
     // 00485620  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -977,7 +962,6 @@ void Application::sub_485638(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485638);
     // 00485638  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -1032,7 +1016,6 @@ void Application::sub_485660(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485660);
     // 00485660  a1d0b44d00             -mov eax, dword ptr [0x4db4d0]
     cpu.eax = app->getMemory<x86::reg32>(x86::reg32(5092560) /* 0x4db4d0 */);
     // 00485665  c3                     -ret 
@@ -1045,7 +1028,6 @@ void Application::sub_485668(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485668);
     // 00485668  a3b0b44d00             -mov dword ptr [0x4db4b0], eax
     app->getMemory<x86::reg32>(x86::reg32(5092528) /* 0x4db4b0 */) = cpu.eax;
     // 0048566d  8915b4b44d00           -mov dword ptr [0x4db4b4], edx
@@ -1060,7 +1042,6 @@ void Application::sub_485674(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485674);
     // 00485674  a3c4b44d00             -mov dword ptr [0x4db4c4], eax
     app->getMemory<x86::reg32>(x86::reg32(5092548) /* 0x4db4c4 */) = cpu.eax;
     // 00485679  e9eac70100             -jmp 0x4a1e68
@@ -1072,7 +1053,6 @@ void Application::sub_485680(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485680);
     // 00485680  a1c4b44d00             -mov eax, dword ptr [0x4db4c4]
     cpu.eax = app->getMemory<x86::reg32>(x86::reg32(5092548) /* 0x4db4c4 */);
     // 00485685  c3                     -ret 
@@ -1085,7 +1065,6 @@ void Application::sub_485690(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485690);
     // 00485690  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -1410,7 +1389,6 @@ void Application::sub_485754(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485754);
     // 00485754  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -1507,7 +1485,6 @@ void Application::sub_4857a8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004857a8);
     // 004857a8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -1956,7 +1933,6 @@ void Application::sub_4859a8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004859a8);
     // 004859a8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -2077,7 +2053,6 @@ void Application::sub_485a10(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485a10);
     // 00485a10  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -2100,7 +2075,6 @@ void Application::sub_485a20(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485a20);
     // 00485a20  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -2123,7 +2097,6 @@ void Application::sub_485a2c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485a2c);
     // 00485a2c  83ec28                 -sub esp, 0x28
     (cpu.esp) -= x86::reg32(x86::sreg32(40 /*0x28*/));
     // 00485a2f  891424                 -mov dword ptr [esp], edx
@@ -2154,7 +2127,6 @@ void Application::sub_485a50(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485a50);
     // 00485a50  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -2177,7 +2149,6 @@ void Application::sub_485a60(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485a60);
     // 00485a60  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -2200,7 +2171,6 @@ void Application::sub_485a6c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485a6c);
     // 00485a6c  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -2315,7 +2285,6 @@ void Application::sub_485ad0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485ad0);
     // 00485ad0  31c0                   +xor eax, eax
     cpu.clear_co();
     cpu.set_szp((cpu.eax ^= x86::reg32(x86::sreg32(cpu.eax))));
@@ -2328,7 +2297,6 @@ void Application::sub_485ad8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485ad8);
     // 00485ad8  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -2654,7 +2622,6 @@ void Application::sub_485c24(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485c24);
     // 00485c24  6a01                   -push 1
     app->getMemory<x86::reg32>(cpu.esp-4) = 1 /*0x1*/;
     cpu.esp -= 4;
@@ -2672,7 +2639,6 @@ void Application::sub_485c2c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485c2c);
     // 00485c2c  6a00                   -push 0
     app->getMemory<x86::reg32>(cpu.esp-4) = 0 /*0x0*/;
     cpu.esp -= 4;
@@ -2690,7 +2656,6 @@ void Application::sub_485c34(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485c34);
     // 00485c34  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -2840,7 +2805,6 @@ void Application::sub_485cc4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485cc4);
     // 00485cc4  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -3081,7 +3045,6 @@ void Application::sub_485db0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485db0);
     // 00485db0  6a01                   -push 1
     app->getMemory<x86::reg32>(cpu.esp-4) = 1 /*0x1*/;
     cpu.esp -= 4;
@@ -3099,7 +3062,6 @@ void Application::sub_485db8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485db8);
     // 00485db8  6a00                   -push 0
     app->getMemory<x86::reg32>(cpu.esp-4) = 0 /*0x0*/;
     cpu.esp -= 4;
@@ -3117,7 +3079,6 @@ void Application::sub_485dc0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485dc0);
     // 00485dc0  e9cb22fdff             -jmp 0x458090
     return sub_458090(app, cpu);
 }
@@ -3127,7 +3088,6 @@ void Application::sub_485dc8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485dc8);
     // 00485dc8  e9b327fdff             -jmp 0x458580
     return sub_458580(app, cpu);
 }
@@ -3137,7 +3097,6 @@ void Application::sub_485dd0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485dd0);
     // 00485dd0  e97b25fdff             -jmp 0x458350
     return sub_458350(app, cpu);
 }
@@ -3147,7 +3106,6 @@ void Application::sub_485dd8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485dd8);
     // 00485dd8  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -3191,7 +3149,6 @@ void Application::sub_485def(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485def);
     // 00485def  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -3266,7 +3223,6 @@ void Application::sub_485e1e(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485e1e);
     // 00485e1e  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -3321,7 +3277,6 @@ void Application::sub_485e40(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00485e40);
     // 00485e40  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -3756,7 +3711,6 @@ void Application::sub_486020(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486020);
     // 00486020  83ec10                 -sub esp, 0x10
     (cpu.esp) -= x86::reg32(x86::sreg32(16 /*0x10*/));
     // 00486023  29d0                   +sub eax, edx
@@ -3825,7 +3779,6 @@ void Application::sub_486064(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486064);
     // 00486064  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -4190,7 +4143,6 @@ void Application::sub_486220(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486220);
     // 00486220  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -4415,7 +4367,6 @@ void Application::sub_4862a0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004862a0);
     // 004862a0  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -4742,7 +4693,6 @@ void Application::sub_4863e0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004863e0);
     // 004863e0  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -5154,7 +5104,6 @@ void Application::sub_48649c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048649c);
     // 0048649c  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5177,7 +5126,6 @@ void Application::sub_4864a8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004864a8);
     // 004864a8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5200,7 +5148,6 @@ void Application::sub_4864b8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004864b8);
     // 004864b8  e823ffffff             -call 0x4863e0
     cpu.esp -= 4;
     sub_4863e0(app, cpu);
@@ -5230,7 +5177,6 @@ void Application::sub_4864c8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004864c8);
     // 004864c8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5253,7 +5199,6 @@ void Application::sub_4864d4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004864d4);
     // 004864d4  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5276,7 +5221,6 @@ void Application::sub_4864e4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004864e4);
     // 004864e4  a15c944d00             -mov eax, dword ptr [0x4d945c]
     cpu.eax = app->getMemory<x86::reg32>(x86::reg32(5084252) /* 0x4d945c */);
     // 004864e9  030558944d00           +add eax, dword ptr [0x4d9458]
@@ -5427,7 +5371,6 @@ void Application::sub_48654a(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048654a);
     // 0048654a  05560e2df2             -add eax, 0xf22d0e56
     (cpu.eax) += x86::reg32(x86::sreg32(4063039062 /*0xf22d0e56*/));
     // 0048654f  a348944d00             -mov dword ptr [0x4d9448], eax
@@ -5462,7 +5405,6 @@ void Application::sub_486590(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486590);
     // 00486590  e8c7c7ffff             -call 0x482d5c
     cpu.esp -= 4;
     sub_482d5c(app, cpu);
@@ -5559,7 +5501,6 @@ void Application::sub_4865cd(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004865cd);
     goto L_entry_0x004865cd;
     // 00486590  e8c7c7ffff             -call 0x482d5c
     cpu.esp -= 4;
@@ -5658,7 +5599,6 @@ void Application::sub_486598(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486598);
     goto L_entry_0x00486598;
     // 00486590  e8c7c7ffff             -call 0x482d5c
     cpu.esp -= 4;
@@ -5757,7 +5697,6 @@ void Application::sub_4865d8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004865d8);
     // 004865d8  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5784,7 +5723,6 @@ void Application::sub_4865ec(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004865ec);
     // 004865ec  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5811,7 +5749,6 @@ void Application::sub_4865fc(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004865fc);
     // 004865fc  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5834,7 +5771,6 @@ void Application::sub_48660c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048660c);
     // 0048660c  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -5857,7 +5793,6 @@ void Application::sub_486616(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486616);
     // 00486616  890424                 -mov dword ptr [esp], eax
     app->getMemory<x86::reg32>(cpu.esp) = cpu.eax;
     // 00486619  89e0                   -mov eax, esp
@@ -5926,7 +5861,6 @@ void Application::sub_486650(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486650);
     // 00486650  89c2                   -mov edx, eax
     cpu.edx = cpu.eax;
     // 00486652  c1e002                 -shl eax, 2
@@ -6409,7 +6343,6 @@ void Application::sub_486806(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486806);
     // 00486806  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -6464,7 +6397,6 @@ void Application::sub_486830(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486830);
     // 00486830  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -6664,7 +6596,6 @@ void Application::sub_4868dc(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004868dc);
     // 004868dc  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -7014,7 +6945,6 @@ void Application::sub_4869e0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004869e0);
     // 004869e0  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -7096,7 +7026,6 @@ void Application::sub_486a20(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486a20);
     // 00486a20  89d0                   -mov eax, edx
     cpu.eax = cpu.edx;
     // 00486a22  89da                   -mov edx, ebx
@@ -7123,7 +7052,6 @@ void Application::sub_486a34(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486a34);
     // 00486a34  89d0                   -mov eax, edx
     cpu.eax = cpu.edx;
     // 00486a36  89da                   -mov edx, ebx
@@ -7139,7 +7067,6 @@ void Application::sub_486a44(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486a44);
     // 00486a44  89d0                   -mov eax, edx
     cpu.eax = cpu.edx;
     // 00486a46  89da                   -mov edx, ebx
@@ -7167,7 +7094,6 @@ void Application::sub_486a58(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486a58);
     // 00486a58  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -7230,7 +7156,6 @@ void Application::sub_486a7c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486a7c);
     // 00486a7c  89d0                   -mov eax, edx
     cpu.eax = cpu.edx;
     // 00486a7e  89da                   -mov edx, ebx
@@ -7257,7 +7182,6 @@ void Application::sub_486a90(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486a90);
     // 00486a90  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -7475,7 +7399,6 @@ void Application::sub_486b40(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486b40);
     // 00486b40  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -7553,7 +7476,6 @@ void Application::sub_486b88(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486b88);
     // 00486b88  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -7816,7 +7738,6 @@ void Application::sub_486c78(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486c78);
     // 00486c78  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -7888,7 +7809,6 @@ void Application::sub_486cac(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486cac);
     // 00486cac  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -7939,7 +7859,6 @@ void Application::sub_486cd0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486cd0);
     // 00486cd0  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -8016,7 +7935,6 @@ void Application::sub_486ce4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486ce4);
     // 00486ce4  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -8121,7 +8039,6 @@ void Application::sub_486d08(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486d08);
     // 00486d08  a394944d00             -mov dword ptr [0x4d9494], eax
     app->getMemory<x86::reg32>(x86::reg32(5084308) /* 0x4d9494 */) = cpu.eax;
     // 00486d0d  31c0                   -xor eax, eax
@@ -8136,7 +8053,6 @@ void Application::sub_486d10(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486d10);
     // 00486d10  803d38b84d0000         +cmp byte ptr [0x4db838], 0
     {
         x86::reg8 tmp1 = app->getMemory<x86::reg8>(x86::reg32(5093432) /* 0x4db838 */);
@@ -8188,7 +8104,6 @@ void Application::sub_486d3c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486d3c);
     // 00486d3c  803d38b84d0000         +cmp byte ptr [0x4db838], 0
     {
         x86::reg8 tmp1 = app->getMemory<x86::reg8>(x86::reg32(5093432) /* 0x4db838 */);
@@ -8262,7 +8177,6 @@ void Application::sub_486d7c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486d7c);
     // 00486d7c  a140a25900             -mov eax, dword ptr [0x59a240]
     cpu.eax = app->getMemory<x86::reg32>(x86::reg32(5874240) /* 0x59a240 */);
     // 00486d81  e832160000             -call 0x4883b8
@@ -8285,7 +8199,6 @@ void Application::sub_486d98(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486d98);
     // 00486d98  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -8639,7 +8552,6 @@ void Application::sub_486f4c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486f4c);
     // 00486f4c  83fa28                 +cmp edx, 0x28
     {
         x86::reg32 tmp1 = cpu.edx;
@@ -8827,7 +8739,6 @@ void Application::sub_486f94(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486f94);
     // 00486f94  803d38b84d0000         +cmp byte ptr [0x4db838], 0
     {
         x86::reg8 tmp1 = app->getMemory<x86::reg8>(x86::reg32(5093432) /* 0x4db838 */);
@@ -8858,7 +8769,6 @@ void Application::sub_486fa0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486fa0);
     goto L_entry_0x00486fa0;
     // 00486f94  803d38b84d0000         +cmp byte ptr [0x4db838], 0
     {
@@ -8891,7 +8801,6 @@ void Application::sub_486fa4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00486fa4);
     // 00486fa4  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -9030,7 +8939,6 @@ void Application::sub_487014(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00487014);
     // 00487014  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -9191,7 +9099,6 @@ void Application::sub_48709c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048709c);
     // 0048709c  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -9389,7 +9296,6 @@ void Application::sub_487150(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00487150);
     // 00487150  85d2                   +test edx, edx
     cpu.clear_co();
     cpu.set_szp(static_cast<x86::reg32>(cpu.edx & cpu.edx));
@@ -9422,7 +9328,6 @@ void Application::sub_48716c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048716c);
     // 0048716c  56                     -push esi
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.esi;
     cpu.esp -= 4;
@@ -9916,7 +9821,6 @@ void Application::sub_4873a8(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004873a8);
   goto start;
 dynamic_jump:
   switch(cpu.ip)
@@ -10916,7 +10820,6 @@ void Application::sub_487720(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x00487720);
     // 00487720  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
     cpu.esp -= 4;
@@ -11180,7 +11083,6 @@ void Application::sub_48776c(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x0048776c);
     goto L_entry_0x0048776c;
     // 00487720  51                     -push ecx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ecx;
@@ -11446,7 +11348,6 @@ void Application::sub_4877bc(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004877bc);
     // 004877bc  e9afbc0100             -jmp 0x4a3470
     return sub_4a3470(app, cpu);
 }
@@ -11456,7 +11357,6 @@ void Application::sub_4877c4(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
-  WinApplication::profileEntry(0x004877c4);
     // 004877c4  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;

@@ -1,5 +1,4 @@
 #include <lib/gliderenderer.h>
-#include <lib/winapp.h>
 #include <lib/renderer.h>
 #include <lib/glidetmu.h>
 #include <SDL3/SDL.h>
@@ -374,53 +373,9 @@ void GlideRenderer::flush()
     m_drawCalls.push_back(dcall);
 }
 
-/* measurement: one line every 5 seconds about the Glide frames (frame rate, work per frame) */
-namespace
-{
-    struct GlidePerf
-    {
-        Uint64 windowStart, lastSwap, swapNs, uploadNs, maxGapNs;
-        unsigned frames, triangles, drawCalls, uploads, skippedUploads;
-        unsigned evictions, uploadsBySize[4];     /* uploads of 256, 128, 64 and smaller textures */
-        Uint64 hashNs;
-        unsigned frameTimes[4];                   /* frames up to 20 ms, up to 36 ms, up to 60 ms, longer */
-        unsigned agedOut, slowFramesLogged;
-        Uint64 lastSwapNs;                        /* how long the previous swap took */
-        unsigned frameDownloads, frameUploads, frameEvictions;
-    };
-    GlidePerf s_glidePerf = {};
-}
-
 void GlideRenderer::swap()
 {
-    const Uint64 perfStart = SDL_GetTicksNS();
-    {
-        uint64_t lockWaitNs, lockWaitLongestNs;
-        x86::reg32 lockWaitOwner;
-        WinApplication::takeLockWait(lockWaitNs, lockWaitLongestNs, lockWaitOwner);
-        if (s_glidePerf.lastSwap)
-        {
-            const Uint64 gap = perfStart - s_glidePerf.lastSwap;
-            if (gap > s_glidePerf.maxGapNs)
-                s_glidePerf.maxGapNs = gap;
-            ++s_glidePerf.frameTimes[gap <= 20000000ull ? 0 : gap <= 36000000ull ? 1 : gap <= 60000000ull ? 2 : 3];
-            if (gap > 60000000ull && s_glidePerf.slowFramesLogged < 8)
-            {
-                ++s_glidePerf.slowFramesLogged;
-                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                            "glide slow frame: %.0f ms (swap before it %.1f ms); waited %.1f ms for the game lock, longest %.1f ms "
-                            "while thread %u held it; %u downloads, %u uploads, %u evicted",
-                            gap / 1e6, s_glidePerf.lastSwapNs / 1e6, lockWaitNs / 1e6, lockWaitLongestNs / 1e6,
-                            unsigned(lockWaitOwner), s_glidePerf.frameDownloads, s_glidePerf.frameUploads,
-                            s_glidePerf.frameEvictions);
-            }
-        }
-        s_glidePerf.frameDownloads = s_glidePerf.frameUploads = s_glidePerf.frameEvictions = 0;
-    }
-    s_glidePerf.lastSwap = perfStart;
     ageTextures();
-    s_glidePerf.triangles += m_vertexCount / 3;
-    s_glidePerf.drawCalls += unsigned(m_drawCalls.size()) + (m_vertexCount ? 1 : 0);
     m_renderer->setCurrent();
     uploadPending();
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
@@ -509,40 +464,6 @@ void GlideRenderer::swap()
     m_renderer->clearCurrent();
     m_vertexCount = 0;
 
-    const Uint64 perfEnd = SDL_GetTicksNS();
-    s_glidePerf.swapNs += perfEnd - perfStart;
-    s_glidePerf.lastSwapNs = perfEnd - perfStart;
-    ++s_glidePerf.frames;
-    if (!s_glidePerf.windowStart)
-        s_glidePerf.windowStart = perfEnd;
-    else if (perfEnd - s_glidePerf.windowStart >= 5000000000ull && s_glidePerf.frames)
-    {
-        const double seconds = (perfEnd - s_glidePerf.windowStart) / 1e9;
-        const unsigned f = s_glidePerf.frames;
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "perf glide: %.1f frames/s, longest frame %.0f ms; per frame: %u triangles, %u draw calls, "
-                    "swap %.2f ms, %.1f texture uploads (%.2f ms), %.1f unchanged downloads skipped",
-                    f / seconds, s_glidePerf.maxGapNs / 1e6, s_glidePerf.triangles / f, s_glidePerf.drawCalls / f,
-                    s_glidePerf.swapNs / 1e6 / f, double(s_glidePerf.uploads) / f, s_glidePerf.uploadNs / 1e6 / f,
-                    double(s_glidePerf.skippedUploads) / f);
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "perf glide textures: per frame %.1f uploads of 256, %.1f of 128, %.1f of 64, %.1f smaller; "
-                    "%.1f evicted from the atlas; hashing %.2f ms; %u textures cached",
-                    double(s_glidePerf.uploadsBySize[0]) / f, double(s_glidePerf.uploadsBySize[1]) / f,
-                    double(s_glidePerf.uploadsBySize[2]) / f, double(s_glidePerf.uploadsBySize[3]) / f,
-                    double(s_glidePerf.evictions) / f, s_glidePerf.hashNs / 1e6 / f, unsigned(m_textureCache.size()));
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "perf glide frame times: %u up to 20 ms, %u up to 36 ms, %u up to 60 ms, %u longer; %u old textures dropped",
-                    s_glidePerf.frameTimes[0], s_glidePerf.frameTimes[1], s_glidePerf.frameTimes[2], s_glidePerf.frameTimes[3],
-                    s_glidePerf.agedOut);
-        WinApplication::profileReport();
-        const Uint64 lastSwap = s_glidePerf.lastSwap;
-        const Uint64 lastSwapNs = s_glidePerf.lastSwapNs;
-        s_glidePerf = GlidePerf();
-        s_glidePerf.lastSwapNs = lastSwapNs;
-        s_glidePerf.windowStart = perfEnd;
-        s_glidePerf.lastSwap = lastSwap;
-    }
 }
 
 x86::reg32 GlideRenderer::textureMemStart(x86::reg32 tmu)
@@ -619,12 +540,10 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
                                    x86::reg32 largeMipmap, x86::reg32 smallMipmap, TextureFormat format)
 {
     NFS2_ASSERT(tmu == 0);
-    const Uint64 uploadStart = SDL_GetTicksNS();
     x86::reg32 largeMipmapSize = 256 >> largeMipmap;
     x86::reg32 smallMipmapSize = 256 >> smallMipmap;
 
     GlTextureSlot** info = m_tmus[tmu]->getTextureInfo(address);
-    ++s_glidePerf.frameDownloads;
     {
         /* Skip a download whose texture is already there: menus download the same textures into the same place
            every frame (several hundred per frame in the NFS II SE 3Dfx menus, each one a GL upload). */
@@ -639,11 +558,9 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
         hash ^= hash >> 29;
         hash *= 0xbf58476d1ce4e5b9ull;
         hash ^= hash >> 32;
-        s_glidePerf.hashNs += SDL_GetTicksNS() - uploadStart;
         std::unordered_map<x86::reg32, uint64_t>::iterator known = m_textureHash.find(address);
         if (*info && known != m_textureHash.end() && known->second == hash)
         {
-            ++s_glidePerf.skippedUploads;
             return;
         }
         /* The texture that was at this address stays in the atlas: triangles of this frame that still use it are only
@@ -663,7 +580,6 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
             ++cached->second.refs;
             cached->second.lastFrame = m_frame;
             *info = cached->second.slot;
-            ++s_glidePerf.skippedUploads;
             return;
         }
         GlTextureSlot* slot = m_tmus[tmu]->reserveTextureSlot(largeMipmap);
@@ -676,8 +592,6 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
                 {
                     m_tmus[tmu]->returnTextureSlot(it->second.slot);
                     it = m_textureCache.erase(it);
-                    ++s_glidePerf.evictions;
-                    ++s_glidePerf.frameEvictions;
                 }
                 else
                 {
@@ -694,7 +608,6 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
             return;
         }
         m_textureCache[hash] = CachedTexture{slot, 1, m_frame};
-        ++s_glidePerf.uploadsBySize[largeMipmap < 3 ? largeMipmap : 3];
         *info = slot;
     }
 
@@ -757,9 +670,6 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
         /* TODO */
         //glTexSubImage2D(GL_TEXTURE_2D, lod, 0, 0, mmSize, mmSize, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8, textureData);
     }
-    ++s_glidePerf.uploads;
-    ++s_glidePerf.frameUploads;
-    s_glidePerf.uploadNs += SDL_GetTicksNS() - uploadStart;
 }
 
 void GlideRenderer::ageTextures()
@@ -775,7 +685,6 @@ void GlideRenderer::ageTextures()
         {
             m_tmus[0]->returnTextureSlot(it->second.slot);
             it = m_textureCache.erase(it);
-            ++s_glidePerf.agedOut;
         }
         else
         {
@@ -789,13 +698,11 @@ void GlideRenderer::uploadPending()
     /* the GL context is current */
     if (m_pendingUploads.empty())
         return;
-    const Uint64 start = SDL_GetTicksNS();
     glBindTexture(GL_TEXTURE_2D, m_atlas);
     for (const PendingUpload& upload : m_pendingUploads)
         glTexSubImage2D(GL_TEXTURE_2D, 0, upload.x, upload.y, upload.size, upload.size, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8,
                         upload.pixels.data());
     m_pendingUploads.clear();
-    s_glidePerf.uploadNs += SDL_GetTicksNS() - start;
 }
 
 void GlideRenderer::setClip(int minX, int minY, int maxX, int maxY)

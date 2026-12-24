@@ -60,12 +60,9 @@ NATIVE_FUNCTIONS = {
     0x426960: 'win32::native::nfs2seaTileTo1555',
 }
 
-# diagnosis: functions whose entry is logged ("enter:" lines), see WinApplication::traceEntry
-TRACE_FUNCTIONS = []
-
 if __name__ == '__main__':
     application = disassembler.disassemble('nfs2sea', 'nfs2sea/nfs2sea.exe', DATA_SEGMENTS,
                                            KNOWN_SUBROUTINES, SPLIT_INSTRUCTIONS, THREAD_ROUTINES)
     eacsnd = disassembler.disassemble('eacsnd', 'nfs2sea/eacsnd.dll', type=dll.DLL, rebase_after=application)
-    application.write(THREAD_SEGMENTS, dlls=[eacsnd], function_names=FUNCTION_NAMES, trace_functions=TRACE_FUNCTIONS,
-                      profile_functions=True, native_functions=NATIVE_FUNCTIONS, after_functions=AFTER_FUNCTIONS)
+    application.write(THREAD_SEGMENTS, dlls=[eacsnd], function_names=FUNCTION_NAMES,
+                      native_functions=NATIVE_FUNCTIONS, after_functions=AFTER_FUNCTIONS)
