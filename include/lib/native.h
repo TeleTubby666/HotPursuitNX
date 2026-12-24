@@ -1,6 +1,7 @@
 #ifndef NFS2_LIB_NATIVE_H_
 #define NFS2_LIB_NATIVE_H_
 #include <x86.h>
+#include <atomic>
 
 namespace win32
 {
@@ -30,6 +31,13 @@ void nfs2seaControllerDefaults(WinApplication* app, x86::CPU& cpu);
    menu look at the joystick right away. */
 extern bool g_nfs2seaMenuInput;
 void nfs2seaJoystickPress(WinApplication* app);
+
+/* set by the window's event handling at every new controller press (a button, the D-pad, a new direction of the
+   left stick). The dialogs (yes/no) read the joystick only when they look at it, so the DirectInput side never sees
+   a press in between: nfs2seaMenuPoll runs when 0x405a20 returns, which every menu loop calls before it decides
+   whether to look at the joystick, and lets it look right away. */
+extern std::atomic<bool> g_nfs2seaPadPressed;
+void nfs2seaMenuPoll(WinApplication* app, x86::CPU& cpu);
 
 }
 }

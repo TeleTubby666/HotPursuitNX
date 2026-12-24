@@ -19613,6 +19613,7 @@ void Application::sub_405a20(WinApplication* app, x86::CPU& cpu)
         goto L_0x00405a2f;
     }
 L_0x00405a2e:
+    win32::native::nfs2seaMenuPoll(app, cpu);
     // 00405a2e  c3                     -ret 
     cpu.esp += 4;
     return;

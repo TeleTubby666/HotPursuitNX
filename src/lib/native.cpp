@@ -10,6 +10,14 @@ namespace native
 {
 
 bool g_nfs2seaMenuInput = false;
+std::atomic<bool> g_nfs2seaPadPressed(false);
+
+void nfs2seaMenuPoll(WinApplication* app, x86::CPU& cpu)
+{
+    NFS2_USE(cpu);
+    if (g_nfs2seaPadPressed.exchange(false))
+        nfs2seaJoystickPress(app);
+}
 
 void nfs2seaJoystickPress(WinApplication* app)
 {

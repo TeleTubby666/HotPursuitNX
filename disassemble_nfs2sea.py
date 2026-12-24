@@ -52,6 +52,7 @@ FUNCTION_NAMES = {
 # memmove at 0x48347c (about 150,000 calls per second), which is very slow as translated byte and dword loops
 AFTER_FUNCTIONS = {
     0x4090b0: 'win32::native::nfs2seaControllerDefaults',
+    0x405a20: 'win32::native::nfs2seaMenuPoll',
 }
 
 NATIVE_FUNCTIONS = {

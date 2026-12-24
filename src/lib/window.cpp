@@ -1,6 +1,7 @@
 #include <lib/window.h>
 #include <lib/log.h>
 #include <lib/thread.h>
+#include <lib/native.h>
 #ifdef __SWITCH__
 #include <lib/gamepad.h>
 #include <switch.h>
@@ -553,6 +554,8 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                     return 1;
                 case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
                 case SDL_EVENT_JOYSTICK_BUTTON_UP:
+                    if (event.type == SDL_EVENT_JOYSTICK_BUTTON_DOWN)
+                        native::g_nfs2seaPadPressed = true;
                     {
                         /*
                          * joystick-only mode: Plus still acts as Escape (pause menu). The pause menu only
@@ -797,6 +800,15 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                     }
                     break;
                 case SDL_EVENT_JOYSTICK_AXIS_MOTION:
+                    if (event.jaxis.axis < 2)
+                    {
+                        /* a new direction of the left stick counts as a press */
+                        static int s_axisDirection[2] = { 0, 0 };
+                        const int direction = event.jaxis.value < -16384 ? -1 : event.jaxis.value > 16384 ? 1 : 0;
+                        if (direction && direction != s_axisDirection[event.jaxis.axis])
+                            native::g_nfs2seaPadPressed = true;
+                        s_axisDirection[event.jaxis.axis] = direction;
+                    }
                     if (padJoyOnly())
                     {
 #ifdef __SWITCH__
@@ -998,6 +1010,8 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                     break;
 #endif
                 case SDL_EVENT_JOYSTICK_HAT_MOTION:
+                    if (event.jhat.value != SDL_HAT_CENTERED)
+                        native::g_nfs2seaPadPressed = true;
                     if (padJoyOnly())
                         break;
                     if (event.jhat.which == 0 && event.jhat.hat == 0)
