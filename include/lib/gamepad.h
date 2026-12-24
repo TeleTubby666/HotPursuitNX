@@ -85,10 +85,6 @@ public:
     static void rumble(Uint16 low, Uint16 high, Uint32 durationMs);
 private:
     SDL_Joystick* m_joystick;
-    /* the last state read from SDL and when (SDL_GetTicksNS); see getState() */
-    mutable GamepadState m_cachedState;
-    mutable Uint64 m_cachedAt = 0;
-    mutable SDL_Mutex* m_cacheLock = nullptr;
 };
 
 /*

@@ -97,7 +97,6 @@ private:
     /* writes are collected and written in large blocks: the game copies files in 4 KB pieces, which takes many
        seconds on the Switch SD card (race start: temp.mus) */
     std::vector<char> m_writeBuffer;
-    x86::reg32 m_writeBufferStart = 0;     /* file position of the first buffered byte */
     void flushWrites();
 };
 

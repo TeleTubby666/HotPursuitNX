@@ -466,8 +466,6 @@ x86::reg32 Input::getAxesCount() const
 Gamepad::Gamepad(x86::reg32 gamepadIndex)
     :   m_joystick(nullptr)
 {
-    memset(&m_cachedState, 0, sizeof(m_cachedState));
-    m_cacheLock = SDL_CreateMutex();
     int count = 0;
     SDL_JoystickID *ids = SDL_GetJoysticks(&count);
     if (ids && (int)gamepadIndex < count)
@@ -484,7 +482,6 @@ Gamepad::~Gamepad()
         s_gp1 = nullptr;
     if (m_joystick)
         SDL_CloseJoystick(m_joystick);
-    SDL_DestroyMutex(m_cacheLock);
 }
 
 void Gamepad::init()
@@ -647,28 +644,14 @@ GamepadState Gamepad::getState() const
     memset(&result, 0, sizeof(result));
     if (!m_joystick)
         return result;
-    /* NFS II SE menus read the joystick several thousand times per second; every read asked SDL for each
-       button and axis (each call takes the joystick lock), which cost a quarter of the menu time. The
-       controllers are only updated every few milliseconds anyway, so a state younger than 2 ms is reused. */
-    const Uint64 now = SDL_GetTicksNS();
-    SDL_LockMutex(m_cacheLock);
-    if (m_cachedAt != 0 && now - m_cachedAt < 2000000)
+    for (x86::reg32 button = 0; button < getButtonCount(); ++button)
     {
-        result = m_cachedState;
-        SDL_UnlockMutex(m_cacheLock);
-        return result;
-    }
-    for (x86::reg32 button = 0; button < getButtonCount() && button < 64; ++button)
-    {
-        result.buttons |= x86::reg64(SDL_GetJoystickButton(m_joystick, button) ? 1 : 0) << button;
+        result.buttons |= (SDL_GetJoystickButton(m_joystick, button) ? 1 : 0) << button;
     }
     for (x86::reg32 axis = 0; axis < getAxesCount(); ++axis)
     {
         result.axes[axis] = SDL_GetJoystickAxis(m_joystick, axis);
     }
-    m_cachedState = result;
-    m_cachedAt = now;
-    SDL_UnlockMutex(m_cacheLock);
     return result;
 }
 
