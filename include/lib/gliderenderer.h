@@ -147,7 +147,6 @@ private:
     };
     std::vector<PendingUpload> m_pendingUploads;
     void uploadPending();
-    void ageTextures();
 };
 
 }

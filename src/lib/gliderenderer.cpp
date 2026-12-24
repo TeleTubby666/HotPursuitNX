@@ -373,7 +373,6 @@ void GlideRenderer::flush()
 
 void GlideRenderer::swap()
 {
-    ageTextures();
     m_renderer->setCurrent();
     uploadPending();
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
@@ -667,27 +666,6 @@ void GlideRenderer::setTextureData(x86::reg32 tmu, x86::reg32 address, const voi
     {
         /* TODO */
         //glTexSubImage2D(GL_TEXTURE_2D, lod, 0, 0, mmSize, mmSize, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8, textureData);
-    }
-}
-
-void GlideRenderer::ageTextures()
-{
-    /* Drop textures that no address refers to and that were not drawn for a while, a few hundred frames at a time.
-       Otherwise the cache only shrank when the atlas was full, and then thousands of textures went at once. */
-    static const uint64_t s_ageFrames = 600;
-    if (m_frame % 60 != 0 || m_frame < s_ageFrames)
-        return;
-    for (std::unordered_map<uint64_t, CachedTexture>::iterator it = m_textureCache.begin(); it != m_textureCache.end();)
-    {
-        if (!it->second.refs && it->second.lastFrame + s_ageFrames < m_frame)
-        {
-            m_tmus[0]->returnTextureSlot(it->second.slot);
-            it = m_textureCache.erase(it);
-        }
-        else
-        {
-            ++it;
-        }
     }
 }
 
