@@ -26,10 +26,8 @@ void nfs2seaTileTo1555(WinApplication* app, x86::CPU& cpu);
 void nfs2seaControllerDefaults(WinApplication* app, x86::CPU& cpu);
 
 /* NFS II SE 3Dfx menus look at the joystick only every 30 or 40 timer ticks (about a quarter of a second, the key
-   repeat of the menus), and take what is held at that moment: a short press in between was lost. Set by the
-   NFS II SE 3Dfx main; then the DirectInput joystick calls nfs2seaJoystickPress at every new press, which lets the
-   menu look at the joystick right away. */
-extern bool g_nfs2seaMenuInput;
+   repeat of the menus), and take what is held at that moment: a short press in between was lost. Lets the menu look
+   at the joystick at its next pass. */
 void nfs2seaJoystickPress(WinApplication* app);
 
 /* set by the window's event handling at every new controller press (a button, the D-pad, a new direction of the

@@ -9,7 +9,6 @@ namespace win32
 namespace native
 {
 
-bool g_nfs2seaMenuInput = false;
 std::atomic<bool> g_nfs2seaPadPressed(false);
 
 void nfs2seaMenuPoll(WinApplication* app, x86::CPU& cpu)
