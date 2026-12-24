@@ -136,11 +136,9 @@ HRESULT IDirectInputDevice::GetCapabilities(WinApplication* app, x86::CPU& cpu,
          * NFS II SE keeps the buttons it found as a bit mask and its controls menu reads the low 16 bits of
          * that mask as a signed number of buttons: with 16 or more buttons (the Switch reports over 20) that
          * is -1 and no button can be assigned. 15 buttons cover everything up to the D-pad.
-         * The game reads the axes X, Y, Z and Rz (the right stick, see GetDeviceState).
          */
         if (lpDIDevCaps->dwButtons > 15)
             lpDIDevCaps->dwButtons = 15;
-        lpDIDevCaps->dwAxes = 4;
     }
 #endif
     return 0;
@@ -350,10 +348,6 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
 #ifdef __SWITCH__
         if (!g_isNFS3)
         {
-            /* NFS II SE only reads X, Y, Z and Rz (and two sliders), never Rx/Ry: the right stick goes to Z/Rz,
-               so it can be assigned in the controls menu (the Switch triggers are buttons) */
-            state->lZ = 0x7fff + gpState.axes[2];
-            state->lRz = 0x7fff + gpState.axes[3];
             /* NFS2 asks for its own axis range (DIPROP_RANGE) and expects values in it */
             std::map<const void*, AxisRanges>::const_iterator it = s_axisRanges.find(m_resource);
             if (it != s_axisRanges.end())
