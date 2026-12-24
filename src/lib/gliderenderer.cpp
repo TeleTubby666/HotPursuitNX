@@ -124,9 +124,7 @@ struct GlVertex
 };
 
 static const x86::reg32 s_maxVertexCount = 32000;
-/* 4096: the NFS II SE menus use more different 256x256 textures than a 2048 atlas holds (64), so they were
-   evicted and uploaded again every frame */
-static const x86::reg32 s_atlasSize = 4096;
+static const x86::reg32 s_atlasSize = 2048;
 
 GlideRenderer::GlideRenderer(Renderer* renderer)
     :   m_renderer(renderer)

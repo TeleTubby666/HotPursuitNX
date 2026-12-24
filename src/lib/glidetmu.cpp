@@ -4,7 +4,7 @@ namespace win32
 {
     
 /* slot records (not texture memory): small textures split the atlas into many slots */
-static const x86::reg32 s_atlasSlotCount = 65536;
+static const x86::reg32 s_atlasSlotCount = 16384;
 static const x86::reg32 s_atlasLodCount = 9;
 
 GlideTMU::GlideTMU(x86::reg32 atlasSize)
