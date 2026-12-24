@@ -56,7 +56,6 @@ AFTER_FUNCTIONS = {
 }
 
 NATIVE_FUNCTIONS = {
-    0x48347c: 'win32::native::watcomMemmove',
     0x426960: 'win32::native::nfs2seaTileTo1555',
 }
 
