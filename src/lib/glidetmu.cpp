@@ -3,14 +3,15 @@
 namespace win32
 {
     
-static const x86::reg32 s_atlasSlotCount = 2048;
+/* slot records (not texture memory): small textures split the atlas into many slots */
+static const x86::reg32 s_atlasSlotCount = 16384;
 static const x86::reg32 s_atlasLodCount = 9;
 
 GlideTMU::GlideTMU(x86::reg32 atlasSize)
     :   m_textureSlots(new GlTextureSlot*[s_atlasLodCount])
     ,   m_textureSlotPool(new GlTextureSlot[s_atlasSlotCount])
     ,   m_firstFreeTextureSlot(m_textureSlotPool)
-    ,   m_textureMem(new GlTextureSlot*[atlasSize])
+    ,   m_freeSlotCount(s_atlasSlotCount)
 {
     for (x86::reg32 i = 0; i < s_atlasLodCount; ++i)
     {
@@ -30,14 +31,12 @@ GlideTMU::GlideTMU(x86::reg32 atlasSize)
         slot->next = m_textureSlots[0];
         m_textureSlots[0] = slot;
     }
-    memset(m_textureMem, 0, atlasSize*sizeof(GlTextureSlot*));
 }
 
 GlideTMU::~GlideTMU()
 {
     delete[] m_textureSlots;
     delete[] m_textureSlotPool;
-    delete[] m_textureMem;
 }
 
 x86::reg32 GlideTMU::textureMemStart() const
@@ -52,13 +51,15 @@ x86::reg32 GlideTMU::textureMemEnd() const
 
 GlTextureSlot** GlideTMU::getTextureInfo(x86::reg32 address)
 {
-    return m_textureMem + address / sizeof(GlTextureSlot*);
+    return &m_textureMem[address];
 }
 
 GlTextureSlot* GlideTMU::allocateTextureSlot()
 {
     GlTextureSlot* result = m_firstFreeTextureSlot;
+    NFS2_ASSERT(result);
     m_firstFreeTextureSlot = result->next;
+    --m_freeSlotCount;
     return result;
 }
 
@@ -66,6 +67,7 @@ void GlideTMU::freeTextureSlot(GlTextureSlot* slot)
 {
     slot->next = m_firstFreeTextureSlot;
     m_firstFreeTextureSlot = slot;
+    ++m_freeSlotCount;
 }
 
 void GlideTMU::breakdownTextureSlot(GlTextureSlot* slot)
@@ -102,6 +104,8 @@ GlTextureSlot* GlideTMU::reserveTextureSlot(x86::reg32 lod)
         for (x86::sreg32 parentLod = lod-1; parentLod >= 0; --parentLod)
         {
             GlTextureSlot* parent = m_textureSlots[parentLod];
+            if (parent && m_freeSlotCount < 3 * (lod - parentLod))
+                return nullptr; /* no slot records left: the caller frees textures and tries again */
             if (parent)
             {
                 m_textureSlots[parentLod] = parent->next;
@@ -116,6 +120,8 @@ GlTextureSlot* GlideTMU::reserveTextureSlot(x86::reg32 lod)
             }
         }
         result = m_textureSlots[lod];
+        if (!result)
+            return nullptr;
     }
     m_textureSlots[lod] = result->next;
     return result;
@@ -123,9 +129,39 @@ GlTextureSlot* GlideTMU::reserveTextureSlot(x86::reg32 lod)
 
 void GlideTMU::returnTextureSlot(GlTextureSlot* slot)
 {
+    /* join the four quarters of a block again when all of them are free, so that large textures still find room */
+    while (slot->lod > 0)
+    {
+        const x86::reg32 size = 256 >> slot->lod;
+        const x86::reg32 px = slot->x & ~(2 * size - 1);
+        const x86::reg32 py = slot->y & ~(2 * size - 1);
+        GlTextureSlot* quarters[3];
+        int found = 0;
+        for (GlTextureSlot* s = m_textureSlots[slot->lod]; s && found < 3; s = s->next)
+        {
+            if (s != slot && (s->x & ~(2 * size - 1)) == px && (s->y & ~(2 * size - 1)) == py)
+                quarters[found++] = s;
+        }
+        if (found < 3)
+            break;
+        for (int i = 0; i < 3; ++i)
+        {
+            for (GlTextureSlot** link = &m_textureSlots[slot->lod]; *link; link = &(*link)->next)
+            {
+                if (*link == quarters[i])
+                {
+                    *link = quarters[i]->next;
+                    break;
+                }
+            }
+            freeTextureSlot(quarters[i]);
+        }
+        slot->lod--;
+        slot->x = px;
+        slot->y = py;
+    }
     slot->next = m_textureSlots[slot->lod];
     m_textureSlots[slot->lod] = slot;
-    /* todo: consolidate */
 }
 
 }

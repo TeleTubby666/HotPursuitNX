@@ -32,6 +32,7 @@ static const x86::reg32 WM_QUIT = 0x0012;
 static const x86::reg32 WM_USER = 0x0400;
 static const x86::reg32 WM_USER_END = 0xC000;
 static WindowClass* s_class;
+static Window* s_latestWindow = nullptr;
 
 static const x86::reg8 s_scancodeTable[100] =
 {
@@ -61,6 +62,7 @@ WindowClass::~WindowClass()
 Window::Window(const char *title, int /*x*/, int /*y*/, int w, int h)
     :   m_window(SDL_CreateWindow(title, w, h, SDL_WINDOW_RESIZABLE|SDL_WINDOW_OPENGL))
 {
+    s_latestWindow = this;
     if (!m_window)
     {
         SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "Failed to create window: %s", SDL_GetError());
@@ -70,6 +72,13 @@ Window::Window(const char *title, int /*x*/, int /*y*/, int w, int h)
 
 Window::~Window()
 {
+    if (s_latestWindow == this)
+        s_latestWindow = nullptr;
+}
+
+Window* Window::getLatest()
+{
+    return s_latestWindow;
 }
 
 x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, x86::reg32 filterMin, x86::reg32 msgMax)
