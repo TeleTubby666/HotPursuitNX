@@ -30,7 +30,7 @@ jobs:
       - name: Build
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" \
-            -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+            -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc -rdynamic" -DTEST_BUILD="$GITHUB_SHA"
           cmake --build build -j"$(nproc)"
       - uses: actions/upload-artifact@v4
         with:
@@ -55,7 +55,7 @@ jobs:
         run: |
           cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
             -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix \
-            -DCMAKE_EXE_LINKER_FLAGS=-static
+            -DCMAKE_EXE_LINKER_FLAGS=-static -DTEST_BUILD="$GITHUB_SHA"
           cmake --build build
           cp sdl3/SDL3.dll build/
       - uses: actions/upload-artifact@v4
@@ -65,3 +65,26 @@ jobs:
             build/*.exe
             build/SDL3.dll
           if-no-files-found: error
+
+  windows-log:
+    # the log and the crash report have to work: without game data the program stops early
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nfs-windows-${{ github.sha }}
+          path: game
+      - name: Start without game data, then with a wrong install.win
+        shell: bash
+        run: |
+          cd game
+          timeout 60 ./nfs2sea.exe || echo "exit code $?"
+          cat nfs2sea.log
+          for i in 1 2 3 4; do
+            printf 'fedata\\pc\\\r\ngamedata\\\r\ngamedata\\tracks\\\r\nfedata\\pc\\\r\nfedata\\pc\\\r\nfedata\\pc\\\r\nfedata\\pc\\\r\n'
+          done > install.win
+          timeout 60 ./nfs2sea.exe || echo "exit code $?"
+          cat nfs2sea.log
+          grep -q "test build" nfs2sea.log
