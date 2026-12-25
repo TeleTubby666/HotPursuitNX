@@ -373,6 +373,54 @@ void GlideRenderer::flush()
     m_drawCalls.push_back(dcall);
 }
 
+/* Test builds: F12 saves the picture, the texture atlas and all triangles of the frame next to the program */
+static bool captureRequested()
+{
+    static bool s_down = false;
+    static int s_frame = 0;
+    static const char* s_captureAt = SDL_getenv("NFS_CAPTURE_FRAME");
+    const bool down = SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_F12];
+    const bool pressed = down && !s_down;
+    s_down = down;
+    return pressed || (s_captureAt && ++s_frame == SDL_atoi(s_captureAt));
+}
+
+static void captureTexture(unsigned int texture, int width, int height, const std::string& name)
+{
+    std::vector<x86::reg8> pixels(size_t(width) * height * 4);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    SDL_Surface* surface = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, pixels.data(), width * 4);
+    if (!surface || !SDL_SavePNG(surface, name.c_str()))
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "capture: %s", SDL_GetError());
+    SDL_DestroySurface(surface);
+}
+
+static void captureFrame(unsigned int picture, unsigned int atlas, x86::reg32 width, x86::reg32 height,
+                         const GlVertex* vertices, x86::reg32 vertexCount, const std::vector<DrawCall>& drawCalls)
+{
+    static int s_number = 0;
+    const char* directory = SDL_GetBasePath();
+    const std::string name = std::string(directory ? directory : "") + "capture" + std::to_string(++s_number);
+    captureTexture(picture, int(width), int(height), name + "-picture.png");
+    captureTexture(atlas, int(s_atlasSize), int(s_atlasSize), name + "-textures.png");
+    if (SDL_IOStream* file = SDL_IOFromFile((name + "-triangles.bin").c_str(), "wb"))
+    {
+        const x86::reg32 header[7] = { 0x3146464e, width, height, vertexCount, x86::reg32(sizeof(GlVertex)),
+                                       x86::reg32(drawCalls.size()), x86::reg32(sizeof(DrawCall)) };
+        SDL_WriteIO(file, header, sizeof(header));
+        SDL_WriteIO(file, vertices, sizeof(GlVertex) * vertexCount);
+        SDL_WriteIO(file, drawCalls.data(), sizeof(DrawCall) * drawCalls.size());
+        SDL_CloseIO(file);
+    }
+    const GLubyte* gpu = glGetString(GL_RENDERER);
+    const GLubyte* version = glGetString(GL_VERSION);
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "capture: %s, %u triangles, %u draw calls, %s, OpenGL %s", name.c_str(),
+                unsigned(vertexCount / 3), unsigned(drawCalls.size()), gpu ? reinterpret_cast<const char*>(gpu) : "?",
+                version ? reinterpret_cast<const char*>(version) : "?");
+}
+
 void GlideRenderer::swap()
 {
     m_renderer->setCurrent();
@@ -449,8 +497,11 @@ void GlideRenderer::swap()
             glDrawArrays(GL_TRIANGLES, first, it->lastTriangle-first);
             first = it->lastTriangle;
         }
-        m_drawCalls.clear();
         glDisable(GL_SCISSOR_TEST);
+        if (captureRequested())
+            captureFrame(m_renderer->m_texture, m_atlas, m_renderer->m_width, m_renderer->m_height, m_vertices,
+                         m_vertexCount, m_drawCalls);
+        m_drawCalls.clear();
     }
     ++m_frame;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
