@@ -1,90 +1,26 @@
 name: PC build
-
-# Test builds of the PC version for Linux (Steam Deck) and Windows. Not part of the pull request.
-
 on:
   push:
-    branches:
-      - nfs2sea-upstream-build
-
+    branches: [filetest]
 jobs:
-  linux:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - name: Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake nasm build-essential libgl-dev libopengl-dev libasound2-dev libpulse-dev \
-            libpipewire-0.3-dev libx11-dev libxext-dev libxcursor-dev libxfixes-dev libxi-dev libxrandr-dev libxss-dev \
-            libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev libegl1-mesa-dev libgles2-mesa-dev libdbus-1-dev \
-            libudev-dev libwayland-dev libdecor-0-dev
-      - name: SDL3 (static)
-        run: |
-          git clone -q --depth 1 -b release-3.4.22 https://github.com/libsdl-org/SDL "$RUNNER_TEMP/SDL"
-          cmake -S "$RUNNER_TEMP/SDL" -B "$RUNNER_TEMP/sdl" -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=OFF -DSDL_STATIC=ON \
-            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl3"
-          cmake --build "$RUNNER_TEMP/sdl" -j"$(nproc)"
-          cmake --install "$RUNNER_TEMP/sdl"
-      - name: Build
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl3" \
-            -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc -rdynamic" -DTEST_BUILD="$GITHUB_SHA"
-          cmake --build build -j"$(nproc)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nfs-linux-${{ github.sha }}
-          path: |
-            build/nfs2sea
-            build/nfs2se
-            build/nfs3hp
-          if-no-files-found: error
-
-  windows:
-    # cross-compiled with MinGW: the sources do not pass /W4 /WX of plain MSVC (upstream uses GCC or Clang)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - name: Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build mingw-w64
-      - name: Build
-        run: |
-          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
-            -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix \
-            -DCMAKE_EXE_LINKER_FLAGS=-static -DTEST_BUILD="$GITHUB_SHA"
-          cmake --build build
-          cp sdl3/SDL3.dll build/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nfs-windows-${{ github.sha }}
-          path: |
-            build/*.exe
-            build/SDL3.dll
-          if-no-files-found: error
-
-  windows-log:
-    # the log and the crash report have to work: without game data the program stops early
-    needs: windows
+  files:
     runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: nfs-windows-${{ github.sha }}
-          path: game
-      - name: Start without game data, then with a wrong install.win
+    timeout-minutes: 15
+    defaults:
+      run:
         shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
         run: |
-          cd game
-          timeout 60 ./nfs2sea.exe || echo "exit code $?"
-          cat nfs2sea.log
-          for i in 1 2 3 4; do
-            printf 'fedata\\pc\\\r\ngamedata\\\r\ngamedata\\tracks\\\r\nfedata\\pc\\\r\nfedata\\pc\\\r\nfedata\\pc\\\r\nfedata\\pc\\\r\n'
-          done > install.win
-          timeout 60 ./nfs2sea.exe || echo "exit code $?"
-          cat nfs2sea.log
-          grep -q "test build" nfs2sea.log
+          g++ --version | head -1
+          g++ -std=c++17 -O1 -Iinclude -Isdl3/include -DTEST_BUILD='"filetest"' filetest.cpp src/lib/sdl-backend/file.cpp src/lib/testlog.cpp sdl3/lib/x64/SDL3.lib -static -o filetest.exe
+          cp $(find sdl3 -name SDL3.dll | head -1) .
+          mkdir -p data/sub
+          for f in readonly hidden denied inherited; do echo old > data/sub/$f.dat; done
+          attrib +R 'data\sub\readonly.dat'
+          attrib +H 'data\sub\hidden.dat'
+          export MSYS_NO_PATHCONV=1
+          icacls 'data\sub\denied.dat' /inheritance:r /grant '*S-1-1-0:(RX)'
+          ./filetest.exe
+          attrib 'data\sub\*'
