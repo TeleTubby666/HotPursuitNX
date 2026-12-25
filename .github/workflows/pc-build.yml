@@ -15,7 +15,7 @@ jobs:
         run: |
           g++ --version | head -1
           g++ -std=c++17 -O1 -Iinclude -Isdl3/include -DTEST_BUILD='"filetest"' filetest.cpp src/lib/sdl-backend/file.cpp src/lib/testlog.cpp sdl3/lib/x64/SDL3.lib -static -o filetest.exe
-          cp $(find sdl3 -name SDL3.dll | head -1) .
+          cp sdl3/lib/x64/SDL3.dll .
           mkdir -p data/sub
           for f in readonly hidden denied inherited; do echo old > data/sub/$f.dat; done
           attrib +R 'data\sub\readonly.dat'
