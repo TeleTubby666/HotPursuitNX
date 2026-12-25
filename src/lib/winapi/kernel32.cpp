@@ -1130,10 +1130,7 @@ BOOL SetFileAttributesA(WinApplication* app, x86::CPU& cpu,
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_USE(lpFileName);
-    NFS2_USE(dwFileAttributes);
-    //NFS2_ASSERT(false);
-    return 0;
+    return File::setAttributes(lpFileName, dwFileAttributes);
 }
 
 DWORD SetFilePointer(WinApplication* app, x86::CPU& cpu,

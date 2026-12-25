@@ -17,6 +17,7 @@
 # define _write  write
 # define _unlink unlink
 # define _chsize ftruncate
+# define _chmod  chmod
 # define O_BINARY 0
 #endif
 #include <algorithm>
@@ -373,6 +374,16 @@ void File::setCdDirectory(const char* path)
     s_cdDirectory = path;
     if (s_cdDirectory.back() != '/')
         s_cdDirectory.append("/");
+}
+
+x86::reg32 File::setAttributes(const char* filename, x86::reg32 attributes)
+{
+    std::string f = moveToRoot(filename);
+    std::transform(f.begin(), f.end(), f.begin(), ::tolower);
+    for (std::string::iterator it = f.begin(); it != f.end(); ++it)
+        if (*it == '\\') *it = '/';
+    f = resolvePathCaseInsensitive(f);
+    return _chmod(f.c_str(), attributes & FILE_ATTRIBUTE_READONLY ? 0444 : 0664) == 0;
 }
 
 x86::reg32 File::remove(const char *filename)
