@@ -68,6 +68,8 @@ Window::Window(const char *title, int /*x*/, int /*y*/, int w, int h)
         SDL_LogError(SDL_LOG_CATEGORY_VIDEO, "Failed to create window: %s", SDL_GetError());
         return;
     }
+    /* SDL3 sends SDL_EVENT_TEXT_INPUT (WM_CHAR) only after this call */
+    SDL_StartTextInput(m_window);
 }
 
 Window::~Window()
