@@ -110,6 +110,8 @@ if(WITH_PEDANTIC_FPU AND NOT TARGET_WINDOWS)
 endif()
 
 add_library(nfs_core STATIC ${LIB_CPP_SOURCES})
+set(TEST_BUILD "local" CACHE STRING "commit named in the log of a test build")
+set_source_files_properties(${CMAKE_SOURCE_DIR}/src/lib/testlog.cpp PROPERTIES COMPILE_DEFINITIONS "TEST_BUILD=\"${TEST_BUILD}\"")
 target_include_directories(nfs_core PRIVATE
     ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(nfs_core PRIVATE ${SDL3_MAIN_TARGET} ${SDL3_LIB_TARGET} OpenGL::GL)

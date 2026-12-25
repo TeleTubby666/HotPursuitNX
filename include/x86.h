@@ -4,13 +4,16 @@
 #include    <cstdint>
 #include    <cstdlib>
 
+/* test builds: src/lib/testlog.cpp */
+void nfs2_assertFailed(const char* expression, const char* file, int line, const char* function);
+
 #ifdef _MSC_VER
 # define __restrict__ __restrict
 # define NFS2_ASSERT(x)         \
-    if (! (x)) __debugbreak()
+    if (! (x)) nfs2_assertFailed(#x, __FILE__, __LINE__, __func__), __debugbreak()
 #else
 # define NFS2_ASSERT(x)         \
-    if (! (x)) asm("int3")
+    if (! (x)) { nfs2_assertFailed(#x, __FILE__, __LINE__, __func__); asm("int3"); } else (void)0
 #endif
 #define NFS2_USE(x)             \
     (void)x
