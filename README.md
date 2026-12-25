@@ -85,12 +85,13 @@ cmake -B build -DWITH_PEDANTIC_FPU=ON
 
 ## Regenerating Disassembled Files
 
-The repository contains pre-generated C++ code in `src/nfs2se/disassembly` and `src/nfs3hp/disassembly`. You do not need to run the disassembler to build the project.
+The repository contains pre-generated C++ code in `src/nfs2se/disassembly`, `src/nfs2sea/disassembly` and `src/nfs3hp/disassembly`. You do not need to run the disassembler to build the project.
 
 If you modify the disassembly logic in `disasm/`, you must regenerate the sources:
 
 1.  Ensure you have the original executables and DLLs:
     *   **NFS II SE**: Place `nfs2sen.exe` and `eacsnd.dll` in the `nfs2se/` folder.
+    *   **NFS II SE (3Dfx)**: Place `nfs2sea.exe` and `eacsnd.dll` from the CD in the `nfs2sea/` folder.
     *   **NFS III HP**: Place `nfs3.exe`, `eacsnd.dll`, `softtria.dll`, and `voodoo2a.dll` in the `nfs3hp/` folder.
 2.  Install Python dependencies:
     ```bash
@@ -99,6 +100,7 @@ If you modify the disassembly logic in `disasm/`, you must regenerate the source
 3.  Run the generation scripts:
     ```bash
     python3 disassemble_nfs2se.py
+    python3 disassemble_nfs2sea.py
     python3 disassemble_nfs3hp.py
     ```
 
@@ -108,6 +110,7 @@ If you modify the disassembly logic in `disasm/`, you must regenerate the source
 | Game | Executable | Generated Target |
 |---|---|---|
 | NFS II: SE | `nfs2se/nfs2sen.exe` | `nfs2se` |
+| NFS II: SE (3Dfx) | `nfs2sea/nfs2sea.exe` | `nfs2sea` |
 | NFS III: HP | `nfs3hp/nfs3.exe` | `nfs3hp` |
 
 ### How it works
@@ -122,6 +125,7 @@ disasm/                  Python disassembly framework
   codegen/               x86 instruction -> C++ code generators
   ordlookup/             DLL ordinal-to-name lookup tables
 disassemble_nfs2se.py    Disassembly driver for NFS II: SE
+disassemble_nfs2sea.py   Disassembly driver for NFS II: SE (3Dfx)
 disassemble_nfs3hp.py    Disassembly driver for NFS III: HP
 include/
   cpu.h                  Virtual x86 CPU struct (registers, flags)
@@ -139,6 +143,7 @@ src/
     winapi/              Win32 API implementations
     x87.asm              NASM routines for 80-bit FPU operations
   nfs2se/                NFS II: SE entry point + generated disassembly
+  nfs2sea/               NFS II: SE (3Dfx) entry point + generated disassembly
   nfs3hp/                NFS III: HP entry point + generated disassembly
 nfs2se/                  Original executables that can be decompiled for NFS2: SE
 nfs3hp/                  Original executables that can be decompiled for NFS3: HP
