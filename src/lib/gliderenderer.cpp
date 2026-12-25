@@ -108,7 +108,7 @@ static const char g_glFragmentShader[] =
 "    vec4 color = vec4(mix(v_color.rgb, v_color.rgb * textureColor.rgb, v_combine.s),"
 "                      mix(v_color.a, v_color.a * textureColor.a, v_combine.t));"
 "    if (color.a < 0.0625) discard;"
-"    if (u_chromakey.a > 0.5 && all(lessThan(abs(color.rgb - u_chromakey.rgb), vec3(0.02)))) discard;"
+"    if (u_chromakey.a > 0.5 && v_combine.s > 0.5 && all(lessThan(abs(textureColor.rgb - u_chromakey.rgb), vec3(0.002)))) discard;"
 "    color.rgb = mix(color.rgb, u_fogColor, v_fog);"
 "    o_color = color;"
 "}";
