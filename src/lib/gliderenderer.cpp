@@ -139,6 +139,7 @@ GlideRenderer::GlideRenderer(Renderer* renderer)
     ,   m_chromakey(false)
     ,   m_chromakeyColor(0)
     ,   m_wBuffer(false)
+    ,   m_textureWrap(true)
     ,   m_fog(false)
     ,   m_fogColor(0)
 {
@@ -762,6 +763,11 @@ void GlideRenderer::setWBuffer(bool enable)
     m_wBuffer = enable;
 }
 
+void GlideRenderer::setTextureWrap(bool wrap)
+{
+    m_textureWrap = wrap;
+}
+
 void GlideRenderer::setFog(bool enable, const x86::reg8* table, x86::reg32 color)
 {
     color &= 0xffffff;
@@ -831,7 +837,7 @@ void GlideRenderer::addVertex(const GrVertex* v)
     o.colorCombine = m_colorFactor;
     o.alphaCombine = m_alphaFactor;
     o.atlasSize = s_atlasSize;
-    o.texWrap = 1.f;
+    o.texWrap = m_textureWrap ? 1.f : 0.f;
     o.u2 = v->oow;
     o.width = float(m_textureOffsetW);
     o.offX = float(m_textureOffsetX);

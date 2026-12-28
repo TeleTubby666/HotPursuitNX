@@ -199,7 +199,7 @@ typedef int32_t GrTextureFilterMode_t;
 static const GrTextureFilterMode_t GR_TEXTUREFILTER_BILINEAR      = 0x1;
 
 typedef x86::reg32 GrTextureClampMode_t;
-//static const GrTextureClampMode_t GR_TEXTURECLAMP_WRAP   = 0x0;
+static const GrTextureClampMode_t GR_TEXTURECLAMP_WRAP   = 0x0;
 //static const GrTextureClampMode_t GR_TEXTURECLAMP_CLAMP  = 0x1;
 
 typedef x86::reg32 GrColor_t;
@@ -1090,10 +1090,10 @@ static void grTexClampMode(WinApplication* app, x86::CPU& cpu, GrChipID_t tmu, G
     NFS2_USE(app);
     NFS2_USE(cpu);
     NFS2_USE(tmu);
-    NFS2_USE(s_clampmode);
+    /* NFS II SE always sets both directions to the same mode: clamp, and wrap only for the reflections on the cars */
     NFS2_USE(t_clampmode);
-    /*NFS2_ASSERT(s_clampmode == GR_TEXTURECLAMP_CLAMP);
-    NFS2_ASSERT(t_clampmode == GR_TEXTURECLAMP_CLAMP);*/
+    if (g_voodooGraphics)
+        s_glideRenderer->setTextureWrap(s_clampmode == GR_TEXTURECLAMP_WRAP);
 }
 
 static void grGlideGetVersion(WinApplication* app, x86::CPU& cpu, char* version)
