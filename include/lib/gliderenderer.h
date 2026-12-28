@@ -103,6 +103,7 @@ public:
     void setClip(int minX, int minY, int maxX, int maxY);
     void setChromakey(bool enable, x86::reg32 color);
     void setWBuffer(bool enable);
+    void setTextureWrap(bool wrap);
     void setFog(bool enable, const x86::reg8* table, x86::reg32 color);
     
 private:
@@ -138,6 +139,7 @@ private:
     bool                    m_chromakey;
     x86::reg32              m_chromakeyColor;
     bool                    m_wBuffer;
+    bool                    m_textureWrap;
     bool                    m_fog;
     x86::reg8               m_fogTable[64];
     x86::reg32              m_fogColor;
