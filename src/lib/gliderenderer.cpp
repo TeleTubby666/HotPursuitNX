@@ -125,7 +125,7 @@ struct GlVertex
 
 bool g_voodooGraphics = false;
 
-static const x86::reg32 s_maxVertexCount = 32000;
+static const x86::reg32 s_maxVertexCount = 64000;
 static const x86::reg32 s_atlasSize = 2048;
 
 GlideRenderer::GlideRenderer(Renderer* renderer)

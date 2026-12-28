@@ -31544,7 +31544,8 @@ L_0x004450fc:
     // 0044512b  c780b000000000005c00   -mov dword ptr [eax + 0xb0], 0x5c0000
     app->getMemory<x86::reg32>(cpu.eax + x86::reg32(176) /* 0xb0 */) = 6029312 /*0x5c0000*/;
     // 00445135  c780b4000000bc020000   -mov dword ptr [eax + 0xb4], 0x2bc
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(180) /* 0xb4 */) = 700 /*0x2bc*/;
+    /* changed by hand: polygon limit of the rear view mirror, 700 in the game, 2000 as in the main view */
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(180) /* 0xb4 */) = 2000 /*0x7d0*/;
     // 0044513f  c780b800000018000000   -mov dword ptr [eax + 0xb8], 0x18
     app->getMemory<x86::reg32>(cpu.eax + x86::reg32(184) /* 0xb8 */) = 24 /*0x18*/;
     // 00445149  8b9098000000           -mov edx, dword ptr [eax + 0x98]

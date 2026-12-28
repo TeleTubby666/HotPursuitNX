@@ -7617,7 +7617,9 @@ void Application::sub_447b80(WinApplication* app, x86::CPU& cpu)
         cpu.set_szp(result);
     }
     // 00447b84  7433                   -je 0x447bb9
-    if (cpu.flags.zf)
+    /* changed by hand: the game always takes the coarsest track model for the rear view mirror. Choose it by
+       distance as in the main view. */
+    if (false)
     {
         goto L_0x00447bb9;
     }
