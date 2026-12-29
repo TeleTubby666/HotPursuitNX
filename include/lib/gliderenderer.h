@@ -62,6 +62,8 @@ struct DrawCall
     int clipRect[4];
     x86::reg32 chromakeyColor;
     x86::reg32 fogColor;
+    bool clear;
+    x86::reg32 clearColor;
 };
 
 struct CachedTexture
