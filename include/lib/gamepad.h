@@ -29,6 +29,23 @@ class Keyboard : public Input
 
 class Mouse : public Input
 {
+public:
+    /* buffered data as DirectInput reports it */
+    struct Event
+    {
+        x86::reg32 offset;  /* 0: x axis, 4: y axis, 12 + n: button n */
+        x86::reg32 data;
+        x86::reg32 timeStamp;
+    };
+
+    /* the part of the window (0..1) that shows the picture of the game, and the size of that picture */
+    static void setView(float x, float y, float w, float h, x86::reg32 width, x86::reg32 height);
+    /* the pointer of the desktop, as a position in the window (0..1) */
+    static void moveTo(float x, float y);
+    static void setButton(x86::reg32 button, bool down);
+
+    static x86::reg32 takeEvents(Event* events, x86::reg32 count, bool peek);
+    static void clearEvents();
 };
 
 struct GamepadState

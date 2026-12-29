@@ -63,6 +63,11 @@ enum DirectInputDeviceForceFeedbackState
     DIGFFS_DEVICELOST      = 0x80000000
 };
 
+enum DirectInputDeviceGetDataFlags
+{
+    DIGDD_PEEK             = 0x00000001
+};
+
 struct DIJOYSTATE
 {
     LONG lX;
@@ -208,12 +213,30 @@ HRESULT IDirectInputDevice::GetDeviceData(WinApplication* app, x86::CPU& cpu,
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_USE(cbObjectData);
-    NFS2_USE(rgdod);
-    NFS2_USE(pdwInOut);
-    NFS2_USE(dwFlags);
     NFS2_ASSERT(dynamic_cast<Mouse*>(m_resource));
-    *pdwInOut = 0;
+    if (!rgdod)
+    {
+        /* the game throws the buffered data away */
+        if (!(dwFlags & DIGDD_PEEK))
+            Mouse::clearEvents();
+        *pdwInOut = 0;
+        return 0;
+    }
+
+    Mouse::Event events[32];
+    const DWORD capacity = *pdwInOut;
+    const DWORD count = Mouse::takeEvents(events, capacity < 32 ? capacity : 32, (dwFlags & DIGDD_PEEK) != 0);
+    x86::reg8* data = reinterpret_cast<x86::reg8*>(rgdod);
+    for (DWORD i = 0; i < count; ++i)
+    {
+        /* the games of 1997 use the 16 byte layout, without uAppData */
+        DWORD* object = reinterpret_cast<DWORD*>(data + i * cbObjectData);
+        object[0] = events[i].offset;
+        object[1] = events[i].data;
+        object[2] = events[i].timeStamp;
+        object[3] = i;
+    }
+    *pdwInOut = count;
     return 0;
 }
 

@@ -1,6 +1,8 @@
 #include <lib/window.h>
 #include <lib/thread.h>
+#include <lib/gamepad.h>
 #include <SDL3/SDL.h>
+#include <atomic>
 #include <cstring>
 
 #define WM_KEYDOWN  0x0100
@@ -33,6 +35,7 @@ static const x86::reg32 WM_USER = 0x0400;
 static const x86::reg32 WM_USER_END = 0xC000;
 static WindowClass* s_class;
 static Window* s_latestWindow = nullptr;
+static std::atomic<bool> s_hideCursor(false);
 
 static const x86::reg8 s_scancodeTable[100] =
 {
@@ -431,12 +434,37 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                         result->lParam = s_lastLParam;
                     }
                     return 1;
+                case SDL_EVENT_MOUSE_MOTION:
+                    {
+                        /* the game hides the pointer of the desktop and draws its own cursor */
+                        if (s_hideCursor && SDL_CursorVisible())
+                            SDL_HideCursor();
+                        int w = 0, h = 0;
+                        SDL_GetWindowSize(SDL_GetWindowFromID(event.motion.windowID), &w, &h);
+                        if (w > 0 && h > 0)
+                            Mouse::moveTo(event.motion.x / float(w), event.motion.y / float(h));
+                    }
+                    break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                case SDL_EVENT_MOUSE_BUTTON_UP:
+                    if (event.button.button == SDL_BUTTON_LEFT)
+                        Mouse::setButton(0, event.button.down);
+                    else if (event.button.button == SDL_BUTTON_RIGHT)
+                        Mouse::setButton(1, event.button.down);
+                    else if (event.button.button == SDL_BUTTON_MIDDLE)
+                        Mouse::setButton(2, event.button.down);
+                    break;
                 default:
                     break;
                 }
             }
         }
     }
+}
+
+void Window::hideCursor()
+{
+    s_hideCursor = true;
 }
 
 x86::reg32 Window::postMessage(x86::reg32 hWnd, x86::reg32 message, x86::reg32 wParam, x86::reg32 lParam)
