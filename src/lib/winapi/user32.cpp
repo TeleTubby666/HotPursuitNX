@@ -458,7 +458,8 @@ HCURSOR SetCursor(WinApplication* app, x86::CPU& cpu,
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_USE(hCursor);
+    if (!hCursor)
+        win32::Window::hideCursor();
     return 0;
 }
 
