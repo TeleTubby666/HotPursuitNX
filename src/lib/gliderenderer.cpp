@@ -342,6 +342,16 @@ void GlideRenderer::compileShaders()
 
 void GlideRenderer::clear(x86::reg32 color)
 {
+    if (g_voodooGraphics && m_vertexCount)
+    {
+        /* In the middle of a frame: triangles are only drawn at grBufferSwap, so the clear has to wait for its turn.
+           Like Glide it covers the clip window only (the rear view mirror of NFS II SE). */
+        flush();
+        flush();
+        m_drawCalls.back().clear = true;
+        m_drawCalls.back().clearColor = color;
+        return;
+    }
     m_renderer->setCurrent();
     glDepthMask(true);
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
@@ -371,6 +381,8 @@ void GlideRenderer::flush()
     dcall.chromakeyColor = m_chromakeyColor;
     dcall.fogColor = m_fogColor;
     dcall.lastTriangle = m_vertexCount;
+    dcall.clear = false;
+    dcall.clearColor = 0;
     m_drawCalls.push_back(dcall);
 }
 
@@ -490,6 +502,13 @@ void GlideRenderer::swap()
             else
             {
                 glDisable(GL_SCISSOR_TEST);
+            }
+            if (it->clear)
+            {
+                glDepthMask(GL_TRUE);
+                glClearColor(float(it->clearColor >> 16 & 0xff)/255.0f, float(it->clearColor >> 8 & 0xff)/255.0f, float(it->clearColor & 0xff)/255.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                continue;
             }
             glUniform4f(m_chromakeyUniform, float(it->chromakeyColor >> 16 & 0xff) / 255.f, float(it->chromakeyColor >> 8 & 0xff) / 255.f,
                         float(it->chromakeyColor & 0xff) / 255.f, it->chromakey ? 1.f : 0.f);
