@@ -31573,18 +31573,19 @@ L_0x004450fc:
     cpu.esp += 4;
     return;
   case 0x0044517e:
+    // hand edited: the rear view mirror gets the limits of the split screen (0x0044510d)
     // 0044517e  c780a400000000009600   -mov dword ptr [eax + 0xa4], 0x960000
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(164) /* 0xa4 */) = 9830400 /*0x960000*/;
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(164) /* 0xa4 */) = 26214400 /*0x1900000, was 0x960000*/;
     // 00445188  c780a800000000006400   -mov dword ptr [eax + 0xa8], 0x640000
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(168) /* 0xa8 */) = 6553600 /*0x640000*/;
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(168) /* 0xa8 */) = 28835840 /*0x1b80000, was 0x640000*/;
     // 00445192  c780ac00000000002800   -mov dword ptr [eax + 0xac], 0x280000
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(172) /* 0xac */) = 2621440 /*0x280000*/;
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(172) /* 0xac */) = 3932160 /*0x3c0000, was 0x280000*/;
     // 0044519c  c780b000000000005000   -mov dword ptr [eax + 0xb0], 0x500000
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(176) /* 0xb0 */) = 5242880 /*0x500000*/;
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(176) /* 0xb0 */) = 6029312 /*0x5c0000, was 0x500000*/;
     // 004451a6  c780b4000000fa000000   -mov dword ptr [eax + 0xb4], 0xfa
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(180) /* 0xb4 */) = 250 /*0xfa*/;
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(180) /* 0xb4 */) = 700 /*0x2bc, was 0xfa*/;
     // 004451b0  c780b800000006000000   -mov dword ptr [eax + 0xb8], 6
-    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(184) /* 0xb8 */) = 6 /*0x6*/;
+    app->getMemory<x86::reg32>(cpu.eax + x86::reg32(184) /* 0xb8 */) = 24 /*0x18, was 0x6*/;
     // 004451ba  e919ffffff             -jmp 0x4450d8
     goto L_0x004450d8;
   default:
