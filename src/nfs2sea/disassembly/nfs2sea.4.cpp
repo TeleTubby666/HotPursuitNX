@@ -2632,7 +2632,8 @@ L_0x004276cd:
     }
 L_0x004276da:
     // 004276da  b813000000             -mov eax, 0x13
-    cpu.eax = 19 /*0x13*/;
+    // hand edited: the rear view mirror gets the thin fog of the main view
+    cpu.eax = 0 /*was 0x13*/;
     // 004276df  e8ec3c0000             -call 0x42b3d0
     cpu.esp -= 4;
     sub_42b3d0(app, cpu);
