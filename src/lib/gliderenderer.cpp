@@ -344,8 +344,7 @@ void GlideRenderer::clear(x86::reg32 color)
 {
     if (g_voodooGraphics && m_vertexCount)
     {
-        /* In the middle of a frame: triangles are only drawn at grBufferSwap, so the clear has to wait for its turn.
-           Like Glide it covers the clip window only (the rear view mirror of NFS II SE). */
+        /* cleared in swap(), after the triangles collected so far */
         flush();
         flush();
         m_drawCalls.back().clear = true;
