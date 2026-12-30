@@ -2,12 +2,8 @@ import sys
 sys.path.append('disasm')
 from disasm import disassembler, dll
 
-# NFS2SEA.EXE is the 3Dfx (Glide) build of Need for Speed II SE. It shares most code with NFS2SEN.EXE but is
-# linked differently, so the addresses below are its own.
 
-# data inside the code section, given at the address where the linear sweep lands on it
-DATA_SEGMENTS = [
-                 (0x401004, 0x401080),
+DATA_SEGMENTS = [(0x401004, 0x401080),
                  (0x405d30, 0x405dc4),
                  (0x409e00, 0x40a0a0),
                  (0x4119a0, 0x411be0),
@@ -30,19 +26,15 @@ DATA_SEGMENTS = [
 
 
 KNOWN_SUBROUTINES = [
-    # a bare "ret": the no-op entry of the game's Glide function table at 0x4d8cac, called through it every frame
     0x4925f4,
-    # stored as a function pointer (mov [ecx+0x37c], 0x43be30), behind zero padding; called during races
-    0x43be30,
+    0x43be30
     ]
 
 
-# jumps into the middle of an instruction (the "66 a9" prefix trick that hides a "mov edi, ecx")
 SPLIT_INSTRUCTIONS = [0x4981c2, 0x4981f7, 0x4a2af0]
 
 
 THREAD_ROUTINES = []
-# busy-wait loops on the timer: the same four loops as in NFS2SEN.EXE
 THREAD_SEGMENTS = [0x482335, 0x4862ed, 0x4228f6, 0x48186e]
 
 FUNCTION_NAMES = {

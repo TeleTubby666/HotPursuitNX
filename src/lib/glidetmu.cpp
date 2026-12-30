@@ -3,7 +3,6 @@
 namespace win32
 {
     
-/* slot records (not texture memory): small textures split the atlas into many slots */
 static const x86::reg32 s_atlasSlotCount = 16384;
 static const x86::reg32 s_atlasLodCount = 9;
 
@@ -105,7 +104,9 @@ GlTextureSlot* GlideTMU::reserveTextureSlot(x86::reg32 lod)
         {
             GlTextureSlot* parent = m_textureSlots[parentLod];
             if (parent && m_freeSlotCount < 3 * (lod - parentLod))
-                return nullptr; /* no slot records left: the caller frees textures and tries again */
+            {
+                return nullptr;
+            }
             if (parent)
             {
                 m_textureSlots[parentLod] = parent->next;
@@ -121,7 +122,9 @@ GlTextureSlot* GlideTMU::reserveTextureSlot(x86::reg32 lod)
         }
         result = m_textureSlots[lod];
         if (!result)
+        {
             return nullptr;
+        }
     }
     m_textureSlots[lod] = result->next;
     return result;
@@ -129,21 +132,25 @@ GlTextureSlot* GlideTMU::reserveTextureSlot(x86::reg32 lod)
 
 void GlideTMU::returnTextureSlot(GlTextureSlot* slot)
 {
-    /* join the four quarters of a block again when all of them are free, so that large textures still find room */
+    /* consolidate: join the four quarters of a slot when all of them are free */
     while (slot->lod > 0)
     {
-        const x86::reg32 size = 256 >> slot->lod;
-        const x86::reg32 px = slot->x & ~(2 * size - 1);
-        const x86::reg32 py = slot->y & ~(2 * size - 1);
+        x86::reg32 parentSize = 512 >> slot->lod;
+        x86::reg32 parentX = slot->x & ~(parentSize - 1);
+        x86::reg32 parentY = slot->y & ~(parentSize - 1);
         GlTextureSlot* quarters[3];
         int found = 0;
         for (GlTextureSlot* s = m_textureSlots[slot->lod]; s && found < 3; s = s->next)
         {
-            if (s != slot && (s->x & ~(2 * size - 1)) == px && (s->y & ~(2 * size - 1)) == py)
+            if (s != slot && (s->x & ~(parentSize - 1)) == parentX && (s->y & ~(parentSize - 1)) == parentY)
+            {
                 quarters[found++] = s;
+            }
         }
         if (found < 3)
+        {
             break;
+        }
         for (int i = 0; i < 3; ++i)
         {
             for (GlTextureSlot** link = &m_textureSlots[slot->lod]; *link; link = &(*link)->next)
@@ -157,8 +164,8 @@ void GlideTMU::returnTextureSlot(GlTextureSlot* slot)
             freeTextureSlot(quarters[i]);
         }
         slot->lod--;
-        slot->x = px;
-        slot->y = py;
+        slot->x = parentX;
+        slot->y = parentY;
     }
     slot->next = m_textureSlots[slot->lod];
     m_textureSlots[slot->lod] = slot;

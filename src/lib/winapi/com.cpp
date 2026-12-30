@@ -1,5 +1,4 @@
 #include <winapi/com.h>
-#include <mutex>
 #include <winapi/wrapper.h>
 #include <winapi/ddraw/idirectdraw2.h>
 #include <winapi/ddraw/idirectdrawpalette.h>
@@ -16,21 +15,17 @@ namespace win32 { namespace com
 
 static win32::MemMap* s_memory = nullptr;
 static x86::reg32 s_firstFreeBlock = 0;
-/* the game threads create COM objects concurrently (NFS2 SE 3Dfx: DirectInput on the main thread, DirectDraw on
-   the window thread) */
-static std::mutex s_comLock;
-static std::once_flag s_comInit;
-static bool initialiseComMemory(WinApplication* app);
+static SDL_Mutex* s_mutex = SDL_CreateMutex();
 
 x86::reg32 ComAlloc(WinApplication* app)
 {
-    /* The memory used to be set up by DirectDrawCreate only. NFS2 SE 3Dfx creates DirectInput before DirectDraw,
-       got the object 0 and lost its mouse (crash on the first mouse read). */
+    /* NFS II SE 3Dfx creates DirectInput before DirectDraw */
     InitialiseComMemory(app);
-    std::lock_guard<std::mutex> guard(s_comLock);
+    SDL_LockMutex(s_mutex);
     x86::reg32 result = s_firstFreeBlock;
     x86::reg32* memory = &app->getMemory<x86::reg32>(result);
     s_firstFreeBlock = *memory;
+    SDL_UnlockMutex(s_mutex);
     return result;
 }
 
@@ -42,21 +37,22 @@ x86::reg32 ComGetIndex(WinApplication* app, const IUnknown* pointer)
 
 void ComFree(WinApplication* app, IUnknown* pointer)
 {
-    std::lock_guard<std::mutex> guard(s_comLock);
+    SDL_LockMutex(s_mutex);
     x86::reg32* memory = reinterpret_cast<x86::reg32*>(pointer);
     *memory = s_firstFreeBlock;
     x86::reg32 block = x86::reg32(reinterpret_cast<x86::reg8*>(memory) - &app->getMemory<const x86::reg8>(s_memory->getBlockStart()));
     s_firstFreeBlock = s_memory->getBlockStart() + block;
+    SDL_UnlockMutex(s_mutex);
 }
 
 bool InitialiseComMemory(WinApplication* app)
 {
-    std::call_once(s_comInit, [app]() { initialiseComMemory(app); });
-    return true;
-}
-
-static bool initialiseComMemory(WinApplication* app)
-{
+    SDL_LockMutex(s_mutex);
+    if (s_memory)
+    {
+        SDL_UnlockMutex(s_mutex);
+        return true;
+    }
     s_memory = new win32::MemMap(1024*1024*1);
     x86::reg32  blockOffset = 0;
     x86::reg8* blockStart = &app->getMemory<x86::reg8>(s_memory->getBlockStart());
@@ -78,6 +74,7 @@ static bool initialiseComMemory(WinApplication* app)
     {
         *reinterpret_cast<x86::reg32*>(block) = s_memory->getBlockStart() + blockOffset + blockSize;
     }
+    SDL_UnlockMutex(s_mutex);
 
     return true;
 }
