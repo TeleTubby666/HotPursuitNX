@@ -63,6 +63,11 @@ enum DirectInputDeviceForceFeedbackState
     DIGFFS_DEVICELOST      = 0x80000000
 };
 
+enum DirectInputDeviceProperty
+{
+    DIPROP_FFGAIN          = 7
+};
+
 enum DirectInputDeviceGetDataFlags
 {
     DIGDD_PEEK             = 0x00000001
@@ -94,6 +99,12 @@ struct IDirectInputDevice::DIPROPRANGE
     IDirectInputDevice::DIPROPHEADER diph;
     LONG lMin;
     LONG lMax;
+};
+
+struct IDirectInputDevice::DIPROPDWORD
+{
+    IDirectInputDevice::DIPROPHEADER diph;
+    DWORD dwData;
 };
 
 struct IDirectInputDevice::DIPROPPOINTER
@@ -147,7 +158,10 @@ HRESULT IDirectInputDevice::GetCapabilities(WinApplication* app, x86::CPU& cpu,
     NFS2_ASSERT(lpDIDevCaps->dwSize == sizeof(DIDEVCAPS));
     memset(lpDIDevCaps, 0, sizeof(DIDEVCAPS));
     lpDIDevCaps->dwSize = sizeof(DIDEVCAPS);
-    lpDIDevCaps->dwFlags = DIDC_ATTACHED | DIDC_POLLEDDATAFORMAT /* | DIDC_FORCEFEEDBACK */;
+    lpDIDevCaps->dwFlags = DIDC_ATTACHED | DIDC_POLLEDDATAFORMAT;
+    const Gamepad* gamepad = dynamic_cast<Gamepad*>(m_resource);
+    if (gamepad && gamepad->hasRumble())
+        lpDIDevCaps->dwFlags |= DIDC_FORCEFEEDBACK;
     lpDIDevCaps->dwDevType = 4;
     lpDIDevCaps->dwButtons = getButtonCount(dynamic_cast<Input*>(m_resource));
     lpDIDevCaps->dwAxes = dynamic_cast<Input*>(m_resource)->getAxesCount();
@@ -182,8 +196,8 @@ HRESULT IDirectInputDevice::SetProperty(WinApplication* app, x86::CPU& cpu,
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_USE(rguidProp);
-    NFS2_USE(pdiph);
+    if (x86::reg32(rguidProp) == DIPROP_FFGAIN)
+        Force::setGain(reinterpret_cast<const DIPROPDWORD*>(pdiph)->dwData);
     return 0;
 }
 
@@ -370,14 +384,17 @@ HRESULT IDirectInputDevice::Initialize(WinApplication* app, x86::CPU& cpu,
 HRESULT IDirectInputDevice::CreateEffect(WinApplication* app, x86::CPU& cpu,
                                          REFGUID rguid, LPCDIEFFECT lpeff, Packed<IUnknown>* ppdeff, LPUNKNOWN punkOuter)
 {
-    NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_USE(rguid);
-    NFS2_USE(lpeff);
-    NFS2_USE(ppdeff);
-    NFS2_USE(punkOuter);
-    NFS2_ASSERT(false);
-    return 1;
+    NFS2_ASSERT(punkOuter == nullptr);
+    Force* force = IDirectInputEffect::createForce(rguid);
+    if (!force)
+        return 0x80040154;
+    app->allocateResource(force);
+    if (lpeff)
+        IDirectInputEffect::setForceParameters(app, force, lpeff, DIEP_ALLPARAMS);
+    *ppdeff = Packed<IUnknown>(com::ComAlloc(app));
+    new (&app->getMemory<IDirectInputEffect>(*ppdeff)) IDirectInputEffect(force);
+    return 0;
 }
 
 HRESULT IDirectInputDevice::EnumEffects(WinApplication* app, x86::CPU& cpu,
@@ -418,7 +435,16 @@ HRESULT IDirectInputDevice::SendForceFeedbackCommand(WinApplication* app, x86::C
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_USE(dwFlags);
+    if (dwFlags & (DISFFC_RESET | DISFFC_STOPALL))
+        Force::stopAll();
+    if (dwFlags & (DISFFC_RESET | DISFFC_CONTINUE))
+        Force::setPaused(false);
+    if (dwFlags & DISFFC_PAUSE)
+        Force::setPaused(true);
+    if (dwFlags & (DISFFC_RESET | DISFFC_SETACTUATORSON))
+        Force::setEnabled(true);
+    if (dwFlags & DISFFC_SETACTUATORSOFF)
+        Force::setEnabled(false);
     return 0;
 }
 

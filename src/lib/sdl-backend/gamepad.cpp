@@ -1,4 +1,5 @@
 #include <lib/gamepad.h>
+#include <lib/forcefeedback.h>
 #include <SDL3/SDL.h>
 #include <cstring>
 #include <deque>
@@ -64,6 +65,7 @@ void Gamepad::updateKeys()
 {
     if (s_gp1)
     {
+        Force::update();
         SDL_UpdateJoysticks();
         if (s_kbPoll == 0)
         {
@@ -266,6 +268,17 @@ x86::reg32 Gamepad::getAxesCount() const
 x86::reg32 Gamepad::getHatCount() const
 {
     return SDL_GetNumJoystickHats(m_joystick);
+}
+
+bool Gamepad::hasRumble() const
+{
+    return SDL_GetBooleanProperty(SDL_GetJoystickProperties(m_joystick), SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
+}
+
+void Gamepad::rumble(Uint16 low, Uint16 high, Uint32 duration)
+{
+    if (s_gp1)
+        SDL_RumbleJoystick(s_gp1->m_joystick, low, high, duration);
 }
 
 bool Gamepad::isPolled()

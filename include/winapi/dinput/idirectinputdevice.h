@@ -2,6 +2,7 @@
 #define DINPUT_IDIRECTINPUTDEVICE_H_
 
 #include <winapi/com.h>
+#include <winapi/dinput/idirectinputeffect.h>
 #include <lib/gamepad.h>
 
 namespace win32 { namespace dinput
@@ -19,6 +20,7 @@ private:
     typedef DIPROPHEADER*       LPDIPROPHEADER;
     typedef const DIPROPHEADER* LPCDIPROPHEADER;
     struct DIPROPRANGE;
+    struct DIPROPDWORD;
 
     struct DIPROPPOINTER;
     typedef DIPROPPOINTER*          LPDIPROPPOINTER;
@@ -106,35 +108,6 @@ private:
         WORD wUsage;
     };
     typedef DIDEVICEINSTANCE* LPDIDEVICEINSTANCE;
-
-    struct DIENVELOPE
-    {
-        DWORD dwSize;
-        DWORD dwAttackLevel;
-        DWORD dwAttackTime;
-        DWORD dwFadeLevel;
-        DWORD dwFadeTime;
-    };
-
-    struct DIEFFECT
-    {
-        DWORD               dwSize;
-        DWORD               dwFlags;
-        DWORD               dwDuration;
-        DWORD               dwSamplePeriod;
-        DWORD               dwGain;
-        DWORD               dwTriggerButton;
-        DWORD               dwTriggerRepeatInterval;
-        DWORD               cAxes;
-        Packed<DWORD>       rgdwAxes;
-        Packed<LONG>        rglDirection;
-        Packed<DIENVELOPE>  lpEnvelope;
-        DWORD               cbTypeSpecificParams;
-        Packed<void>        lpvTypeSpecificParams;
-        DWORD               dwStartDelay;
-    };
-    typedef DIEFFECT*       LPDIEFFECT;
-    typedef const DIEFFECT* LPCDIEFFECT;
 
     struct DIEffectInfo
     {

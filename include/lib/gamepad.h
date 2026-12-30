@@ -70,6 +70,8 @@ public:
 
     GamepadState getState() const;
     static void updateKeys();
+    bool hasRumble() const;
+    static void rumble(Uint16 low, Uint16 high, Uint32 duration);
 private:
     SDL_Joystick* m_joystick;
 };
