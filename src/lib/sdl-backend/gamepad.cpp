@@ -7,6 +7,8 @@
 namespace win32
 {
 
+x86::reg32 g_pauseVariable = 0;
+
 static x86::reg32 s_kbPoll = 3;
 static bool s_polled = false;
 

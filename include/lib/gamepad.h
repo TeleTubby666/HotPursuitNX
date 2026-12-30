@@ -8,6 +8,9 @@
 namespace win32
 {
 
+/* address of the variable of the game that is set while the pause menu is open, 0 if unknown */
+extern x86::reg32 g_pauseVariable;
+
 enum InputType
 {
     InputType_Keyboard,

@@ -229,6 +229,19 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
         state->rgdwPOV[1] = -1;
         state->rgdwPOV[2] = -1;
         state->rgdwPOV[3] = -1;
+        if (g_pauseVariable && app->getMemory<x86::reg32>(g_pauseVariable))
+        {
+            /* the pause menu follows the stick and takes any button for Enter */
+            if (gpState.hats[0] & SDL_HAT_LEFT)
+                state->lX = 0;
+            if (gpState.hats[0] & SDL_HAT_RIGHT)
+                state->lX = 0xffff;
+            if (gpState.hats[0] & SDL_HAT_UP)
+                state->lY = 0;
+            if (gpState.hats[0] & SDL_HAT_DOWN)
+                state->lY = 0xffff;
+            gpState.hats[0] = 0;
+        }
         x86::reg64 buttons = getButtons(gamepad, gpState);
         for (int button = 0; button < 16; ++button)
         {

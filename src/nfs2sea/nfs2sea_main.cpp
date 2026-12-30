@@ -1,5 +1,6 @@
 #include <SDL3/SDL_main.h>
 #include <lib/file.h>
+#include <lib/gamepad.h>
 #include <lib/gliderenderer.h>
 #include <nfs2sea.h>
 #include <string>
@@ -34,6 +35,7 @@ int main(int argc, char* argv[])
         win32::File::setCdDirectory(exeDir.c_str());
     }
     SDL_Init(SDL_INIT_EVENTS|SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_JOYSTICK);
+    win32::g_pauseVariable = 0x53ecf8;
     win32::g_voodooGraphics = true;
     {
         nfs2sea::Application app(argv[0]);
