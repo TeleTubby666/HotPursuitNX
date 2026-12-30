@@ -73,7 +73,8 @@ public:
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
 private:
-    SDL_Joystick* m_joystick;
+    SDL_Joystick*   m_joystick;
+    SDL_Gamepad*    m_gamepad;      /* null for a wheel or a joystick */
 };
 
 }

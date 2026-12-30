@@ -13,6 +13,31 @@ x86::reg32 g_pauseVariable = 0;
 static x86::reg32 s_kbPoll = 3;
 static bool s_polled = false;
 
+/* the same order for every gamepad, as in XInput */
+static const SDL_GamepadAxis s_gamepadAxes[] =
+{
+    SDL_GAMEPAD_AXIS_LEFTX,
+    SDL_GAMEPAD_AXIS_LEFTY,
+    SDL_GAMEPAD_AXIS_RIGHTX,
+    SDL_GAMEPAD_AXIS_RIGHTY,
+    SDL_GAMEPAD_AXIS_LEFT_TRIGGER,
+    SDL_GAMEPAD_AXIS_RIGHT_TRIGGER
+};
+static const SDL_GamepadButton s_gamepadButtons[] =
+{
+    SDL_GAMEPAD_BUTTON_SOUTH,
+    SDL_GAMEPAD_BUTTON_EAST,
+    SDL_GAMEPAD_BUTTON_WEST,
+    SDL_GAMEPAD_BUTTON_NORTH,
+    SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+    SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+    SDL_GAMEPAD_BUTTON_BACK,
+    SDL_GAMEPAD_BUTTON_START,
+    SDL_GAMEPAD_BUTTON_LEFT_STICK,
+    SDL_GAMEPAD_BUTTON_RIGHT_STICK,
+    SDL_GAMEPAD_BUTTON_GUIDE
+};
+
 static GamepadState s_state;
 static Gamepad* s_gp1;
 
@@ -229,11 +254,16 @@ x86::reg32 Input::getAxesCount() const
 
 Gamepad::Gamepad(x86::reg32 gamepadIndex)
     :   m_joystick(nullptr)
+    ,   m_gamepad(nullptr)
 {
     int count = 0;
     SDL_JoystickID *ids = SDL_GetJoysticks(&count);
     if (ids && (int)gamepadIndex < count)
+    {
         m_joystick = SDL_OpenJoystick(ids[gamepadIndex]);
+        if (SDL_IsGamepad(ids[gamepadIndex]))
+            m_gamepad = SDL_OpenGamepad(ids[gamepadIndex]);
+    }
     SDL_free(ids);
     SDL_SetJoystickEventsEnabled(false);
     if (!s_gp1)
@@ -244,6 +274,7 @@ Gamepad::~Gamepad()
 {
     if (s_gp1)
         s_gp1 = nullptr;
+    SDL_CloseGamepad(m_gamepad);
     SDL_CloseJoystick(m_joystick);
 }
 
@@ -257,16 +288,22 @@ x86::reg32 Gamepad::getCount()
 
 x86::reg32 Gamepad::getButtonCount() const
 {
+    if (m_gamepad)
+        return SDL_arraysize(s_gamepadButtons);
     return SDL_GetNumJoystickButtons(m_joystick);
 }
 
 x86::reg32 Gamepad::getAxesCount() const
 {
+    if (m_gamepad)
+        return SDL_arraysize(s_gamepadAxes);
     return SDL_GetNumJoystickAxes(m_joystick);
 }
 
 x86::reg32 Gamepad::getHatCount() const
 {
+    if (m_gamepad)
+        return 1;
     return SDL_GetNumJoystickHats(m_joystick);
 }
 
@@ -290,6 +327,30 @@ GamepadState Gamepad::getState() const
 {
     GamepadState result;
     memset(&result, 0, sizeof(result));
+    if (m_gamepad)
+    {
+        for (x86::reg32 button = 0; button < SDL_arraysize(s_gamepadButtons); ++button)
+        {
+            result.buttons |= (SDL_GetGamepadButton(m_gamepad, s_gamepadButtons[button]) ? 1 : 0) << button;
+        }
+        for (x86::reg32 axis = 0; axis < SDL_arraysize(s_gamepadAxes); ++axis)
+        {
+            x86::sreg32 value = SDL_GetGamepadAxis(m_gamepad, s_gamepadAxes[axis]);
+            /* 0 to 32767, use the whole range like the other axes */
+            if (s_gamepadAxes[axis] >= SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
+                value = value * 65535 / 32767 - 32768;
+            result.axes[axis] = value;
+        }
+        if (SDL_GetGamepadButton(m_gamepad, SDL_GAMEPAD_BUTTON_DPAD_UP))
+            result.hats[0] |= SDL_HAT_UP;
+        if (SDL_GetGamepadButton(m_gamepad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
+            result.hats[0] |= SDL_HAT_RIGHT;
+        if (SDL_GetGamepadButton(m_gamepad, SDL_GAMEPAD_BUTTON_DPAD_DOWN))
+            result.hats[0] |= SDL_HAT_DOWN;
+        if (SDL_GetGamepadButton(m_gamepad, SDL_GAMEPAD_BUTTON_DPAD_LEFT))
+            result.hats[0] |= SDL_HAT_LEFT;
+        return result;
+    }
     for (x86::reg32 button = 0; button < getButtonCount(); ++button)
     {
         result.buttons |= (SDL_GetJoystickButton(m_joystick, button) ? 1 : 0) << button;
