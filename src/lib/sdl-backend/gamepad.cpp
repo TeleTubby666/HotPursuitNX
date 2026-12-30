@@ -43,6 +43,19 @@ void Input::poll()
     SDL_UpdateJoysticks();
 }
 
+static void pushHat(x86::reg8 hat)
+{
+    if (hat != s_state.hats[0])
+    {
+        SDL_Event event;
+        event.type = SDL_EVENT_JOYSTICK_HAT_MOTION;
+        event.jhat.which = 0;
+        event.jhat.hat = 0;
+        event.jhat.value = hat;
+        SDL_PushEvent(&event);
+    }
+}
+
 void Gamepad::updateKeys()
 {
     if (s_gp1)
@@ -75,6 +88,7 @@ void Gamepad::updateKeys()
                     SDL_PushEvent(&event);
                 }
             }
+            pushHat(state.hats[0]);
             s_state = state;
         }
         else
@@ -92,7 +106,11 @@ void Gamepad::updateKeys()
                     SDL_PushEvent(&event);
                 }
             }
+            /* a held direction stays pressed, the menus of NFS II SE poll now and then */
+            x86::reg8 hat = s_state.hats[0] & s_gp1->getState().hats[0];
+            pushHat(hat);
             memset(&s_state, 0, sizeof(s_state));
+            s_state.hats[0] = hat;
             s_kbPoll--;
         }
     }
@@ -252,6 +270,10 @@ GamepadState Gamepad::getState() const
     for (x86::reg32 axis = 0; axis < getAxesCount(); ++axis)
     {
         result.axes[axis] = SDL_GetJoystickAxis(m_joystick, axis);
+    }
+    if (SDL_GetNumJoystickHats(m_joystick) > 0)
+    {
+        result.hats[0] = SDL_GetJoystickHat(m_joystick, 0);
     }
     return result;
 }
