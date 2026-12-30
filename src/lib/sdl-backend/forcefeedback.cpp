@@ -50,6 +50,9 @@ void Force::setParameters(const ForceParameters& parameters)
 {
     SDL_LockMutex(s_forceMutex);
     m_parameters = parameters;
+    /* a new duration also counts for an effect that is already playing */
+    if (m_playing && m_parameters.duration)
+        m_endTime = m_startTime + m_parameters.duration;
     SDL_UnlockMutex(s_forceMutex);
 }
 
@@ -60,7 +63,7 @@ void Force::start(x86::reg32 iterations)
     m_startTime = SDL_GetTicks();
     m_endTime = 0;
     if (m_parameters.duration && iterations != 0xffffffff)
-        m_endTime = m_startTime + Uint64(m_parameters.duration) * iterations;
+        m_endTime = m_startTime + Uint64(m_parameters.duration) * std::max<x86::reg32>(iterations, 1);
     SDL_UnlockMutex(s_forceMutex);
 }
 
