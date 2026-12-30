@@ -111,8 +111,10 @@ void Renderer::present()
     }
 
     if (w > 0 && h > 0)
+    {
         Mouse::setView(float(vpX) / float(w), float(vpY) / float(h), float(vpW) / float(w), float(vpH) / float(h),
                        m_width, m_height);
+    }
 
     glViewport(0, 0, w, h);
     glClearColor(0.f, 0.f, 0.f, 1.f);

@@ -1,9 +1,7 @@
 #include <lib/gamepad.h>
 #include <SDL3/SDL.h>
-#include <cstddef>
 #include <cstring>
 #include <deque>
-#include <mutex>
 
 
 namespace win32
@@ -13,6 +11,31 @@ static x86::reg32 s_kbPoll = 3;
 
 static GamepadState s_state;
 static Gamepad* s_gp1;
+
+struct MouseAction
+{
+    bool        motion;
+    x86::reg32  x;
+    x86::reg32  y;
+    x86::reg32  button;
+    bool        down;
+    x86::reg32  timeStamp;
+};
+
+static const x86::reg32 DIMOFS_X = 0;
+static const x86::reg32 DIMOFS_Y = 4;
+static const x86::reg32 DIMOFS_BUTTON0 = 12;
+static const x86::reg32 s_toCorner = x86::reg32(-0x4000);
+static const x86::reg32 s_maxMouseActions = 64;
+
+static SDL_Mutex* s_mouseMutex = SDL_CreateMutex();
+static std::deque<MouseAction> s_mouseActions;
+static float s_viewX = 0.f;
+static float s_viewY = 0.f;
+static float s_viewW = 1.f;
+static float s_viewH = 1.f;
+static x86::reg32 s_viewWidth = 640;
+static x86::reg32 s_viewHeight = 480;
 
 void Input::poll()
 {
@@ -75,106 +98,99 @@ void Gamepad::updateKeys()
     }
 }
 
-/*
- * The games read relative mouse movements and add them up to the position of the cursor they draw, limited to
- * the screen. To keep that cursor under the pointer of the desktop, each movement is reported as a jump into
- * the top left corner followed by the distance from there.
- */
-namespace
+static void pushMouseAction(const MouseAction& action)
 {
-    struct MouseAction
-    {
-        bool        motion;
-        x86::reg32  x, y;
-        x86::reg32  button;
-        bool        down;
-        x86::reg32  timeStamp;
-    };
+    if (s_mouseActions.size() >= s_maxMouseActions)
+        s_mouseActions.pop_front();
+    s_mouseActions.push_back(action);
+}
 
-    const x86::reg32 s_motionEvents = 4;
-    const x86::reg32 s_toCorner = x86::reg32(-0x4000);
-    const size_t s_maxActions = 64;
-
-    std::mutex s_mouseLock;
-    std::deque<MouseAction> s_mouseActions;
-    float s_viewX = 0.f, s_viewY = 0.f, s_viewW = 1.f, s_viewH = 1.f;
-    x86::reg32 s_viewWidth = 640, s_viewHeight = 480;
-
-    x86::reg32 toPixel(float position, float start, float size, x86::reg32 pixels)
-    {
-        const float pixel = (position - start) / size * float(pixels);
-        if (!(pixel > 0.f))
-            return 0;
-        return pixel < float(pixels - 1) ? x86::reg32(pixel) : pixels - 1;
-    }
-
-    void addAction(const MouseAction& action)
-    {
-        /* nobody reads the mouse, for instance during a race */
-        if (s_mouseActions.size() >= s_maxActions)
-            s_mouseActions.pop_front();
-        s_mouseActions.push_back(action);
-    }
+static x86::reg32 toPixel(float position, float start, float size, x86::reg32 pixels)
+{
+    float pixel = (position - start) / size * float(pixels);
+    if (!(pixel > 0.f))
+        return 0;
+    return pixel < float(pixels - 1) ? x86::reg32(pixel) : pixels - 1;
 }
 
 void Mouse::setView(float x, float y, float w, float h, x86::reg32 width, x86::reg32 height)
 {
     if (w <= 0.f || h <= 0.f || !width || !height)
         return;
-    std::lock_guard<std::mutex> lock(s_mouseLock);
+    SDL_LockMutex(s_mouseMutex);
     s_viewX = x;
     s_viewY = y;
     s_viewW = w;
     s_viewH = h;
     s_viewWidth = width;
     s_viewHeight = height;
+    SDL_UnlockMutex(s_mouseMutex);
 }
 
 void Mouse::moveTo(float x, float y)
 {
-    std::lock_guard<std::mutex> lock(s_mouseLock);
+    SDL_LockMutex(s_mouseMutex);
     if (!s_mouseActions.empty() && s_mouseActions.back().motion)
         s_mouseActions.pop_back();
-    addAction({ true, toPixel(x, s_viewX, s_viewW, s_viewWidth), toPixel(y, s_viewY, s_viewH, s_viewHeight),
-                0, false, x86::reg32(SDL_GetTicks()) });
+    MouseAction action;
+    action.motion = true;
+    action.x = toPixel(x, s_viewX, s_viewW, s_viewWidth);
+    action.y = toPixel(y, s_viewY, s_viewH, s_viewHeight);
+    action.button = 0;
+    action.down = false;
+    action.timeStamp = x86::reg32(SDL_GetTicks());
+    pushMouseAction(action);
+    SDL_UnlockMutex(s_mouseMutex);
 }
 
 void Mouse::setButton(x86::reg32 button, bool down)
 {
-    std::lock_guard<std::mutex> lock(s_mouseLock);
-    addAction({ false, 0, 0, button, down, x86::reg32(SDL_GetTicks()) });
+    SDL_LockMutex(s_mouseMutex);
+    MouseAction action;
+    action.motion = false;
+    action.x = 0;
+    action.y = 0;
+    action.button = button;
+    action.down = down;
+    action.timeStamp = x86::reg32(SDL_GetTicks());
+    pushMouseAction(action);
+    SDL_UnlockMutex(s_mouseMutex);
 }
 
-x86::reg32 Mouse::takeEvents(Event* events, x86::reg32 count, bool peek)
+x86::reg32 Mouse::getEvents(MouseEvent* events, x86::reg32 max, bool peek)
 {
-    std::lock_guard<std::mutex> lock(s_mouseLock);
-    x86::reg32 used = 0;
-    size_t action = 0;
-    for (; action < s_mouseActions.size(); ++action)
+    SDL_LockMutex(s_mouseMutex);
+    x86::reg32 count = 0;
+    std::deque<MouseAction>::iterator it = s_mouseActions.begin();
+    for (; it != s_mouseActions.end(); ++it)
     {
-        const MouseAction& a = s_mouseActions[action];
-        /* a movement stays in one piece, otherwise the cursor would show up in the corner */
-        if (used + (a.motion ? s_motionEvents : 1) > count)
+        if (count + (it->motion ? 4 : 1) > max)
             break;
-        if (a.motion)
+        if (it->motion)
         {
-            events[used++] = { 0, s_toCorner, a.timeStamp };
-            events[used++] = { 4, s_toCorner, a.timeStamp };
-            events[used++] = { 0, a.x, a.timeStamp };
-            events[used++] = { 4, a.y, a.timeStamp };
+            /* The games add up relative movements and limit the result to the screen:
+             * jump into the top left corner, then move to the position. */
+            events[count++] = { DIMOFS_X, s_toCorner, it->timeStamp };
+            events[count++] = { DIMOFS_Y, s_toCorner, it->timeStamp };
+            events[count++] = { DIMOFS_X, it->x, it->timeStamp };
+            events[count++] = { DIMOFS_Y, it->y, it->timeStamp };
         }
         else
-            events[used++] = { 12 + a.button, a.down ? 0x80u : 0u, a.timeStamp };
+        {
+            events[count++] = { DIMOFS_BUTTON0 + it->button, it->down ? 0x80u : 0x00u, it->timeStamp };
+        }
     }
     if (!peek)
-        s_mouseActions.erase(s_mouseActions.begin(), s_mouseActions.begin() + std::ptrdiff_t(action));
-    return used;
+        s_mouseActions.erase(s_mouseActions.begin(), it);
+    SDL_UnlockMutex(s_mouseMutex);
+    return count;
 }
 
 void Mouse::clearEvents()
 {
-    std::lock_guard<std::mutex> lock(s_mouseLock);
+    SDL_LockMutex(s_mouseMutex);
     s_mouseActions.clear();
+    SDL_UnlockMutex(s_mouseMutex);
 }
 
 x86::reg32 Input::getButtonCount() const

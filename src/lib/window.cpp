@@ -425,10 +425,10 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                     return 1;
                 case SDL_EVENT_MOUSE_MOTION:
                     {
-                        /* the game hides the pointer of the desktop and draws its own cursor */
                         if (s_hideCursor && SDL_CursorVisible())
                             SDL_HideCursor();
-                        int w = 0, h = 0;
+                        int w = 0;
+                        int h = 0;
                         SDL_GetWindowSize(SDL_GetWindowFromID(event.motion.windowID), &w, &h);
                         if (w > 0 && h > 0)
                             Mouse::moveTo(event.motion.x / float(w), event.motion.y / float(h));
