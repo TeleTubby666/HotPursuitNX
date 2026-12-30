@@ -126,9 +126,7 @@ def disassemble(name, exe_path, data_segments=[], known_subroutines=[], split_in
                                     subroutine.add_instruction(extra_inst)
                     else:
                         if instruction is None:
-                            # not even one instruction could be decoded here: this is data that is not listed in
-                            # data_segments; skip a byte instead of retrying the same address forever
-                            print('Invalid instruction at address 0x%08x (data not listed in data_segments?)' % current_address)
+                            print('Invalid instruction at address 0x%08x' % current_address)
                             current_address += 1
                             continue
                         print('Invalid instruction or end of stream at address 0x%08x' % (instruction.address + instruction.size))

@@ -16,39 +16,24 @@ namespace win32 { namespace glide2x
 static Renderer* s_renderer;
 static GlideRenderer* s_glideRenderer;
 
-/*
- * State for the Glide features that NFS II SE (3Dfx) uses and NFS3's driver does not: clip windows, chroma key,
- * W-buffer, table fog and paletted textures. NFS3 keeps its tested behaviour
- * (see g_voodooGraphics).
- */
-static bool s_chromakeyEnabled = false;
-static x86::reg32 s_chromakeyColor = 0;
-static bool s_fogEnabled = false;
-static x86::reg8 s_fogTable[64] = {};
-static x86::reg32 s_fogColor = 0;
-static x86::reg32 s_palette[256] = {};
-static x86::reg32 s_paletteGeneration = 1;
-struct PalettedTexture
-{
-    std::vector<x86::reg8> indices;
-    x86::reg32 largeLod, smallLod;
-    x86::reg32 paletteGeneration;
-};
-static std::unordered_map<x86::reg32, PalettedTexture> s_palettedTextures;
-
-static void uploadPaletted(x86::reg32 address, PalettedTexture& t)
-{
-    const x86::reg32 size = 256 >> t.largeLod;
-    std::vector<x86::reg32> argb(size * size);
-    for (x86::reg32 i = 0; i < size * size && i < t.indices.size(); ++i)
-        argb[i] = 0xff000000 | (s_palette[t.indices[i]] & 0xffffff);
-    s_glideRenderer->setTextureData(0, address, argb.data(), t.largeLod, t.largeLod, TF_ARGB_8888);
-    t.paletteGeneration = s_paletteGeneration;
-}
-
 static const x86::reg32 GR_FOG_TABLE_SIZE   = 64;
 static const x86::reg32 MAX_NUM_SST         = 4;
 static const x86::reg32 GLIDE_NUM_TMU       = RENDERER_NUM_TMU;
+
+struct PalettedTexture
+{
+    std::vector<x86::reg8>  indices;
+    x86::reg32              lod;
+    x86::reg32              paletteVersion;
+};
+
+static bool s_chromakey;
+static x86::reg32 s_chromakeyColor;
+static bool s_fog;
+static x86::reg32 s_fogColor;
+static x86::reg32 s_palette[256];
+static x86::reg32 s_paletteVersion;
+static std::unordered_map<x86::reg32, PalettedTexture> s_palettedTextures;
 
 typedef x86::reg32 GrScreenResolution_t;
 static const GrScreenResolution_t GR_RESOLUTION_320x200 = 0x0;
@@ -192,7 +177,7 @@ static const GrAlphaBlendFnc_t GR_BLEND_ONE_MINUS_SRC_ALPHA = 0x5;
 typedef x86::reg32 GrTexTable_t;
 //static const GrTexTable_t GR_TEXTABLE_NCC0    = 0x0;
 //static const GrTexTable_t GR_TEXTABLE_NCC1    = 0x1;
-//static const GrTexTable_t GR_TEXTABLE_PALETTE = 0x2;
+static const GrTexTable_t GR_TEXTABLE_PALETTE = 0x2;
 
 typedef int32_t GrTextureFilterMode_t;
 //static const GrTextureFilterMode_t GR_TEXTUREFILTER_POINT_SAMPLED = 0x0;
@@ -228,19 +213,19 @@ typedef x86::reg32 GrDitherMode_t;
 typedef x86::reg32 GrFogMode_t;
 //static const GrFogMode_t GR_FOG_DISABLE             = 0x0;
 //static const GrFogMode_t GR_FOG_WITH_ITERATED_ALPHA = 0x1;
-//static const GrFogMode_t GR_FOG_WITH_TABLE          = 0x2;
+static const GrFogMode_t GR_FOG_WITH_TABLE          = 0x2;
 //static const GrFogMode_t GR_FOG_MULT2               = 0x100;
 //static const GrFogMode_t GR_FOG_ADD2                = 0x200;
 
 typedef x86::reg32 GrDepthBufferMode_t;
 //static const GrDepthBufferMode_t GR_DEPTHBUFFER_DISABLE                     = 0x0;
 //static const GrDepthBufferMode_t GR_DEPTHBUFFER_ZBUFFER                     = 0x1;
-//static const GrDepthBufferMode_t GR_DEPTHBUFFER_WBUFFER                     = 0x2;
+static const GrDepthBufferMode_t GR_DEPTHBUFFER_WBUFFER                     = 0x2;
 //static const GrDepthBufferMode_t GR_DEPTHBUFFER_ZBUFFER_COMPARE_TO_BIAS     = 0x3;
-//static const GrDepthBufferMode_t GR_DEPTHBUFFER_WBUFFER_COMPARE_TO_BIAS     = 0x4;
+static const GrDepthBufferMode_t GR_DEPTHBUFFER_WBUFFER_COMPARE_TO_BIAS     = 0x4;
 
 typedef x86::reg32 GrChromakeyMode_t;
-//static const GrChromakeyMode_t GR_CHROMAKEY_DISABLE     = 0x0;
+static const GrChromakeyMode_t GR_CHROMAKEY_DISABLE     = 0x0;
 //static const GrChromakeyMode_t GR_CHROMAKEY_ENABLE      = 0x1;
 
 typedef x86::reg32 GrLock_t;
@@ -326,7 +311,7 @@ typedef x86::reg32 GrTextureFormat_t;
 //static const GrTextureFormat_t GR_TEXFMT_ALPHA_8            = 0x2; /* (0..0xFF) alpha     */
 //static const GrTextureFormat_t GR_TEXFMT_INTENSITY_8        = 0x3; /* (0..0xFF) intensity */
 //static const GrTextureFormat_t GR_TEXFMT_ALPHA_INTENSITY_44 = 0x4;
-//static const GrTextureFormat_t GR_TEXFMT_P_8                = 0x5; /* 8-bit palette */
+static const GrTextureFormat_t GR_TEXFMT_P_8                = 0x5; /* 8-bit palette */
 //static const GrTextureFormat_t GR_TEXFMT_RSVD0              = 0x6;
 //static const GrTextureFormat_t GR_TEXFMT_RSVD1              = 0x7;
 //static const GrTextureFormat_t GR_TEXFMT_16BIT              = 0x8;
@@ -352,7 +337,7 @@ typedef x86::reg32 GrHints_t;
 
 typedef x86::reg32 GrSstType;
 
-//static const GrSstType GR_SSTTYPE_VOODOO = 0;
+static const GrSstType GR_SSTTYPE_VOODOO = 0;
 //static const GrSstType GR_SSTTYPE_SST96 = 1;
 //static const GrSstType GR_SSTTYPE_AT3D = 2;
 static const GrSstType GR_SSTTYPE_Voodoo2 = 3;
@@ -418,8 +403,7 @@ static x86::reg32 grSstQueryHardware(WinApplication* app, x86::CPU& cpu, GrHwCon
     hwconfig->SSTs[0].tmuConfig[0].tmuRam = 16;
     if (g_voodooGraphics)
     {
-        /* NFS II SE (1997) only knows the original Voodoo Graphics board: report that, as a 2 MB card */
-        hwconfig->SSTs[0].type = 0;    /* GR_SSTTYPE_VOODOO */
+        hwconfig->SSTs[0].type = GR_SSTTYPE_VOODOO;
         hwconfig->SSTs[0].fbRam = 2;
         hwconfig->SSTs[0].tmuConfig[0].tmuRam = 2;
     }
@@ -513,10 +497,12 @@ static x86::reg32 grSstWinOpen(WinApplication* app, x86::CPU& cpu, HWND hWnd,
         height = 480;
         break;
     }
-    /* NFS II SE (3Dfx) passes hWnd 0: Glide then uses the application's window */
+    /* NFS II SE passes 0 */
     Window* window = hWnd ? dynamic_cast<Window*>(app->getResource(hWnd)) : nullptr;
     if (!window)
+    {
         window = Window::getLatest();
+    }
     if (!window)
     {
         window = new Window("Need for Speed", 0, 0, width, height);
@@ -574,7 +560,7 @@ static void grTexCombineFunction(WinApplication* app, x86::CPU& cpu, GrChipID_t 
     NFS2_USE(cpu);
     NFS2_USE(tmu);
     NFS2_USE(fnc);
-    /* NFS II SE selects the decal function once; with a single TMU the texture is used as it is */
+    //NFS2_ASSERT(false);
 }
 
 static void grChromakeyValue(WinApplication* app, x86::CPU& cpu, GrColor_t  color)
@@ -583,7 +569,9 @@ static void grChromakeyValue(WinApplication* app, x86::CPU& cpu, GrColor_t  colo
     NFS2_USE(cpu);
     s_chromakeyColor = color;
     if (g_voodooGraphics)
-        s_glideRenderer->setChromakey(s_chromakeyEnabled, s_chromakeyColor);
+    {
+        s_glideRenderer->setChromakey(s_chromakey, s_chromakeyColor);
+    }
 }
 
 static void grAlphaTestReferenceValue(WinApplication* app, x86::CPU& cpu, GrAlpha_t value)
@@ -599,13 +587,10 @@ static void grTexDownloadTable(WinApplication* app, x86::CPU& cpu, GrChipID_t tm
     NFS2_USE(app);
     NFS2_USE(cpu);
     NFS2_USE(tmu);
-    if (type != 2 || !data)    /* only GR_TEXTABLE_PALETTE: 256 entries 0x00RRGGBB */
-        return;
-    const x86::reg32* entries = reinterpret_cast<const x86::reg32*>(data);
-    if (memcmp(entries, s_palette, sizeof(s_palette)) != 0)
+    if (type == GR_TEXTABLE_PALETTE && data && memcmp(s_palette, data, sizeof(s_palette)) != 0)
     {
-        memcpy(s_palette, entries, sizeof(s_palette));
-        ++s_paletteGeneration;
+        memcpy(s_palette, data, sizeof(s_palette));
+        ++s_paletteVersion;
     }
 }
 
@@ -647,7 +632,9 @@ static void grClipWindow(WinApplication* app, x86::CPU& cpu,
     NFS2_USE(app);
     NFS2_USE(cpu);
     if (g_voodooGraphics)
+    {
         s_glideRenderer->setClip(int(minX), int(minY), int(maxX), int(maxY));
+    }
 }
 
 static void grColorCombine(WinApplication* app, x86::CPU& cpu,
@@ -704,9 +691,10 @@ static void grAlphaBlendFunction(WinApplication* app, x86::CPU& cpu,
     NFS2_USE(app);
     NFS2_USE(cpu);
     NFS2_ASSERT(rgb_sf == GR_BLEND_SRC_ALPHA);
-    /* the alpha factors only write the frame buffer alpha, which nothing reads */
     NFS2_USE(alpha_sf);
     NFS2_USE(alpha_df);
+    //NFS2_ASSERT(alpha_sf == GR_BLEND_ONE);
+    //NFS2_ASSERT(alpha_df == GR_BLEND_ZERO);
     switch(rgb_df)
     {
     case GR_BLEND_ONE_MINUS_SRC_ALPHA:
@@ -752,9 +740,11 @@ static void grChromakeyMode(WinApplication* app, x86::CPU& cpu, GrChromakeyMode_
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    s_chromakeyEnabled = mode != 0;    /* GR_CHROMAKEY_ENABLE */
+    s_chromakey = mode != GR_CHROMAKEY_DISABLE;
     if (g_voodooGraphics)
-        s_glideRenderer->setChromakey(s_chromakeyEnabled, s_chromakeyColor);
+    {
+        s_glideRenderer->setChromakey(s_chromakey, s_chromakeyColor);
+    }
 }
 
 static void grAlphaTestFunction(WinApplication* app, x86::CPU& cpu, GrCmpFnc_t function)
@@ -768,9 +758,11 @@ static void grDepthBufferMode(WinApplication* app, x86::CPU& cpu, GrDepthBufferM
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    /* GR_DEPTHBUFFER_WBUFFER (2) and GR_DEPTHBUFFER_WBUFFER_COMPARE_TO_BIAS (4) */
+    //NFS2_ASSERT(mode == GR_DEPTHBUFFER_ZBUFFER);
     if (g_voodooGraphics)
-        s_glideRenderer->setWBuffer(mode == 2 || mode == 4);
+    {
+        s_glideRenderer->setWBuffer(mode == GR_DEPTHBUFFER_WBUFFER || mode == GR_DEPTHBUFFER_WBUFFER_COMPARE_TO_BIAS);
+    }
 }
 
 static void grDepthBufferFunction(WinApplication* app, x86::CPU& cpu, GrCmpFnc_t function)
@@ -795,25 +787,30 @@ static void grFogColorValue(WinApplication* app, x86::CPU& cpu, GrColor_t fogcol
     NFS2_USE(cpu);
     s_fogColor = fogcolor;
     if (g_voodooGraphics)
-        s_glideRenderer->setFog(s_fogEnabled, nullptr, s_fogColor);
+    {
+        s_glideRenderer->setFog(s_fog, nullptr, s_fogColor);
+    }
 }
 
 static void grFogMode(WinApplication* app, x86::CPU& cpu, GrFogMode_t mode)
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    s_fogEnabled = (mode & 0xff) == 2;    /* GR_FOG_WITH_TABLE */
+    s_fog = (mode & 0xff) == GR_FOG_WITH_TABLE;
     if (g_voodooGraphics)
-        s_glideRenderer->setFog(s_fogEnabled, nullptr, s_fogColor);
+    {
+        s_glideRenderer->setFog(s_fog, nullptr, s_fogColor);
+    }
 }
 
 static void grFogTable(WinApplication* app, x86::CPU& cpu, const GrFog_t ft[GR_FOG_TABLE_SIZE])
 {
     NFS2_USE(app);
     NFS2_USE(cpu);
-    memcpy(s_fogTable, ft, sizeof(s_fogTable));
     if (g_voodooGraphics)
-        s_glideRenderer->setFog(s_fogEnabled, s_fogTable, s_fogColor);
+    {
+        s_glideRenderer->setFog(s_fog, ft, s_fogColor);
+    }
 }
 
 static x86::reg32 grLfbLock(WinApplication* app, x86::CPU& cpu, GrLock_t type, GrBuffer_t buffer,
@@ -990,6 +987,17 @@ static x86::reg32 grTexCalcMemRequired(WinApplication* app, x86::CPU& cpu,
     return s_glideRenderer->getTextureMemSize(256 >> lodmin, 256 >> lodmax, TF_RGB_565);
 }
 
+static void setPalettedTexture(x86::reg32 address, PalettedTexture& texture)
+{
+    std::vector<x86::reg32> data(texture.indices.size());
+    for (x86::reg32 i = 0; i < data.size(); ++i)
+    {
+        data[i] = 0xff000000 | (s_palette[texture.indices[i]] & 0xffffff);
+    }
+    s_glideRenderer->setTextureData(0, address, data.data(), texture.lod, texture.lod, TF_ARGB_8888);
+    texture.paletteVersion = s_paletteVersion;
+}
+
 static void grTexDownloadMipMap(WinApplication* app, x86::CPU& cpu, GrChipID_t tmu,
                                 x86::reg32 startAddress, x86::reg32 evenOdd, GrTexInfo* info)
 {
@@ -1012,22 +1020,23 @@ static void grTexDownloadMipMap(WinApplication* app, x86::CPU& cpu, GrChipID_t t
         s_glideRenderer->setTextureData(tmu, startAddress, &app->getMemory<const void>(info ->data),
                                         info->largeLod, info->smallLod, TF_ARGB_4444);
     }
-    else if (info->format == 5 && g_voodooGraphics)    /* GR_TEXFMT_P_8, colours from grTexDownloadTable */
+    else if (info->format == GR_TEXFMT_P_8 && g_voodooGraphics)
     {
-        PalettedTexture& p = s_palettedTextures[startAddress];
-        const x86::reg32 size = 256 >> info->largeLod;
+        x86::reg32 size = 256 >> info->largeLod;
         const x86::reg8* indices = &app->getMemory<const x86::reg8>(info->data);
-        p.indices.assign(indices, indices + size * size);
-        p.largeLod = info->largeLod;
-        p.smallLod = info->smallLod;
-        uploadPaletted(startAddress, p);
+        PalettedTexture& texture = s_palettedTextures[startAddress];
+        texture.indices.assign(indices, indices + size*size);
+        texture.lod = info->largeLod;
+        setPalettedTexture(startAddress, texture);
     }
     else
     {
         NFS2_ASSERT(false);
     }
-    if (info->format != 5)
+    if (info->format != GR_TEXFMT_P_8)
+    {
         s_palettedTextures.erase(startAddress);
+    }
     app->lockContext(cpu);
 }
 
@@ -1055,34 +1064,15 @@ static void grTexSource(WinApplication* app, x86::CPU& cpu, GrChipID_t tmu, uint
     NFS2_USE(info);
     NFS2_ASSERT(tmu == 0);
     NFS2_ASSERT(info->aspectRatio == GR_ASPECT_1x1);
-    if (!s_palettedTextures.empty())
+    std::unordered_map<x86::reg32, PalettedTexture>::iterator it = s_palettedTextures.find(startAddress);
+    if (it != s_palettedTextures.end() && it->second.paletteVersion != s_paletteVersion)
     {
-        /* the palette applies when drawing: a paletted texture is converted again when it changed since */
-        std::unordered_map<x86::reg32, PalettedTexture>::iterator it = s_palettedTextures.find(startAddress);
-        if (it != s_palettedTextures.end() && it->second.paletteGeneration != s_paletteGeneration)
-        {
-            app->unlockContext(cpu);
-            uploadPaletted(startAddress, it->second);
-            app->lockContext(cpu);
-        }
+        /* the palette has changed since the download */
+        app->unlockContext(cpu);
+        setPalettedTexture(startAddress, it->second);
+        app->lockContext(cpu);
     }
     s_glideRenderer->setTexture(tmu, startAddress);
-}
-
-/* Glide's guFogGenerateExp: f = (1 - e^(-density * w)) normalised to the last entry, w = guFogTableIndexToW(i) */
-static void guFogGenerateExp(WinApplication* app, x86::CPU& cpu, GrFog_t* fogtable, float density)
-{
-    NFS2_USE(app);
-    NFS2_USE(cpu);
-    const float lastW = float(1 << (3 + (63 >> 2))) / float(8 - (63 & 3));
-    const float scale = 1.f / (1.f - std::exp(-density * lastW));
-    for (int i = 0; i < 64; ++i)
-    {
-        const float w = float(1 << (3 + (i >> 2))) / float(8 - (i & 3));
-        float f = (1.f - std::exp(-density * w)) * scale;
-        f = f > 1.f ? 1.f : (f < 0.f ? 0.f : f);
-        fogtable[i] = GrFog_t(f * 255.f);
-    }
 }
 
 static void grTexClampMode(WinApplication* app, x86::CPU& cpu, GrChipID_t tmu, GrTextureClampMode_t s_clampmode, GrTextureClampMode_t t_clampmode)
@@ -1175,10 +1165,27 @@ static BOOL grSstControl(WinApplication* app, x86::CPU& cpu, x86::reg32 code)
     return 0;
 }
 
+static float guFogTableIndexToW(x86::reg32 i)
+{
+    return float(1 << (3 + (i >> 2))) / float(8 - (i & 3));
+}
+
+static void guFogGenerateExp(WinApplication* app, x86::CPU& cpu, GrFog_t* fogtable, float density)
+{
+    NFS2_USE(app);
+    NFS2_USE(cpu);
+    float scale = 1.f / (1.f - std::exp(-density * guFogTableIndexToW(GR_FOG_TABLE_SIZE - 1)));
+    for (x86::reg32 i = 0; i < GR_FOG_TABLE_SIZE; ++i)
+    {
+        float f = (1.f - std::exp(-density * guFogTableIndexToW(i))) * scale;
+        f = f > 1.f ? 1.f : (f < 0.f ? 0.f : f);
+        fogtable[i] = GrFog_t(f * 255.f);
+    }
+}
+
 
 Library s_glide2xLibrary = win32::Library("glide2x.dll");
 Library* s_glide2xRegistry = &(s_glide2xLibrary
-    .registerSymbol("_guFogGenerateExp@8", &Wrapper<decltype(&guFogGenerateExp), &guFogGenerateExp>::stdcall)
     .registerSymbol("_grGlideInit@0", &Wrapper<decltype(&grGlideInit), &grGlideInit>::stdcall)
     .registerSymbol("_grGlideShutdown@0", &Wrapper<decltype(&grGlideShutdown), &grGlideShutdown>::stdcall)
     .registerSymbol("_grSstQueryHardware@4", &Wrapper<decltype(&grSstQueryHardware), &grSstQueryHardware>::stdcall)
@@ -1238,6 +1245,7 @@ Library* s_glide2xRegistry = &(s_glide2xLibrary
     .registerSymbol("_grSstScreenHeight@0", &Wrapper<decltype(&grSstScreenHeight), &grSstScreenHeight>::stdcall)
     .registerSymbol("_grBufferNumPending@0", &Wrapper<decltype(&grBufferNumPending), &grBufferNumPending>::stdcall)
     .registerSymbol("_grSstControl@4", &Wrapper<decltype(&grSstControl), &grSstControl>::stdcall)
+    .registerSymbol("_guFogGenerateExp@8", &Wrapper<decltype(&guFogGenerateExp), &guFogGenerateExp>::stdcall)
 );
 
 }}

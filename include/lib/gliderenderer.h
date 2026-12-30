@@ -1,11 +1,10 @@
 #ifndef LIB_GLIDERENDERER_H_
 #define LIB_GLIDERENDERER_H_
 
-#include <unordered_map>
-#include <vector>
-
 #include <lib/winapp.h>
 #include <winapi/types.h>
+#include <unordered_map>
+#include <vector>
 
 namespace win32
 {
@@ -14,8 +13,7 @@ class Renderer;
 class GlideTMU;
 struct GlTextureSlot;
 
-/* set by games made for the original Voodoo Graphics board (NFS II SE): Glide reports that board and honours the
-   features only those games use (clip window, chroma key, W-buffer, fog table, paletted textures) */
+/* NFS II SE: report a Voodoo Graphics board and use the features NFS III does without */
 extern bool g_voodooGraphics;
 
 enum TextureFormat
@@ -68,6 +66,21 @@ struct DrawCall
     x86::reg32 clearColor;
 };
 
+struct CachedTexture
+{
+    GlTextureSlot*  slot;
+    x86::reg32      refCount;
+    x86::reg64      lastFrame;
+};
+
+struct PendingUpload
+{
+    x86::reg32              x;
+    x86::reg32              y;
+    x86::reg32              size;
+    std::vector<x86::reg32> pixels;
+};
+
 class GlideRenderer: public GenericResource
 {
 public:
@@ -89,7 +102,6 @@ public:
     void setTextureData(x86::reg32 tmu, x86::reg32 address, const void* data,
                         x86::reg32 largeMipmap, x86::reg32 smallMimmap, TextureFormat format);
     void drawTriangle(const GrVertex* a, const GrVertex* b, const GrVertex* c);
-    /* Glide features only NFS II SE (3Dfx) needs so far */
     void setClip(int minX, int minY, int maxX, int maxY);
     void setChromakey(bool enable, x86::reg32 color);
     void setWBuffer(bool enable);
@@ -98,7 +110,8 @@ public:
     
 private:
     void compileShaders();
-    void addVertex(const GrVertex* v);
+    void uploadTextures();
+    void addVertex(const GrVertex* a);
     void flush();
 
 private:
@@ -135,26 +148,10 @@ private:
     int                     m_chromakeyUniform;
     int                     m_fogColorUniform;
     GlideTMU*               m_tmus[2];
-    /* content of the texture last uploaded to each address: the game downloads the same textures again and again */
-    std::unordered_map<x86::reg32, uint64_t> m_textureHash;
-    /* every picture in the atlas, by content; refs = addresses that hold it, lastFrame = last frame it was used in */
-    struct CachedTexture
-    {
-        GlTextureSlot* slot;
-        x86::reg32 refs;
-        uint64_t lastFrame;
-    };
-    std::unordered_map<uint64_t, CachedTexture> m_textureCache;
-    uint64_t m_frame = 0;
-    /* converted textures waiting for glTexSubImage2D: they are uploaded together at grBufferSwap, before the frame is
-       drawn, instead of making the GL context current for every single download */
-    struct PendingUpload
-    {
-        x86::reg32 x, y, size;
-        std::vector<x86::reg32> pixels;
-    };
-    std::vector<PendingUpload> m_pendingUploads;
-    void uploadPending();
+    x86::reg64              m_frame;
+    std::vector<PendingUpload>                      m_pendingUploads;
+    std::unordered_map<x86::reg32, x86::reg64>      m_textureHashes;
+    std::unordered_map<x86::reg64, CachedTexture>   m_textureCache;
 };
 
 }

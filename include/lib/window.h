@@ -36,7 +36,6 @@ public:
     static x86::reg32 getMessageHandler();
     /* takes effect with the next movement of the mouse, in the thread that handles the window */
     static void hideCursor();
-    /* the most recently created window (Glide games may open the display with hWnd 0) */
     static Window* getLatest();
 
 private:
