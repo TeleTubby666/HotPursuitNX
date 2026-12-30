@@ -59,8 +59,11 @@ public:
 
     virtual x86::reg32 getButtonCount() const;
     virtual x86::reg32 getAxesCount() const;
+    x86::reg32 getHatCount() const;
 
     static x86::reg32 getCount();
+    /* true if the game reads the gamepad in every frame (race, assignment of the controls) */
+    static bool isPolled();
 
     GamepadState getState() const;
     static void updateKeys();

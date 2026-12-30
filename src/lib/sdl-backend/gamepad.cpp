@@ -8,6 +8,7 @@ namespace win32
 {
 
 static x86::reg32 s_kbPoll = 3;
+static bool s_polled = false;
 
 static GamepadState s_state;
 static Gamepad* s_gp1;
@@ -39,6 +40,7 @@ static x86::reg32 s_viewHeight = 480;
 
 void Input::poll()
 {
+    s_polled = s_kbPoll != 0;
     s_kbPoll = 3;
     SDL_UpdateJoysticks();
 }
@@ -259,6 +261,16 @@ x86::reg32 Gamepad::getAxesCount() const
     return SDL_GetNumJoystickAxes(m_joystick);
 }
 
+x86::reg32 Gamepad::getHatCount() const
+{
+    return SDL_GetNumJoystickHats(m_joystick);
+}
+
+bool Gamepad::isPolled()
+{
+    return s_polled;
+}
+
 GamepadState Gamepad::getState() const
 {
     GamepadState result;
@@ -271,7 +283,7 @@ GamepadState Gamepad::getState() const
     {
         result.axes[axis] = SDL_GetJoystickAxis(m_joystick, axis);
     }
-    if (SDL_GetNumJoystickHats(m_joystick) > 0)
+    if (getHatCount() > 0)
     {
         result.hats[0] = SDL_GetJoystickHat(m_joystick, 0);
     }

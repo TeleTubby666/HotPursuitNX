@@ -105,6 +105,33 @@ struct IDirectInputDevice::DIPROPPOINTER
 //DEFINE_GUID(IID_IDirectInputDeviceA,	0x5944E680,0xC92E,0x11CF,0xBF,0xC7,0x44,0x45,0x53,0x54,0x00,0x00);
 DEFINE_GUID(IID_IDirectInputDevice2A,	0x5944E682,0xC92E,0x11CF,0xBF,0xC7,0x44,0x45,0x53,0x54,0x00,0x00);
 
+/* The directions of the D-pad follow the buttons that all gamepads have in common. */
+static const x86::reg32 s_firstHatButton = 11;
+static const x86::reg32 s_hatButtonCount = 4;
+/* NFS II SE handles the mask of the buttons as a signed 16 bit value */
+static const x86::reg32 s_maxButtons = 15;
+
+static x86::reg32 getButtonCount(const Input* input)
+{
+    x86::reg32 count = input->getButtonCount();
+    const Gamepad* gamepad = dynamic_cast<const Gamepad*>(input);
+    if (gamepad && gamepad->getHatCount() > 0)
+        count = (count > s_firstHatButton ? count : s_firstHatButton) + s_hatButtonCount;
+    return count < s_maxButtons ? count : s_maxButtons;
+}
+
+static x86::reg64 getButtons(const Gamepad* gamepad, const GamepadState& state)
+{
+    if (gamepad->getHatCount() == 0)
+        return state.buttons;
+    x86::reg64 common = (x86::reg64(1) << s_firstHatButton) - 1;
+    x86::reg64 buttons = (state.buttons & common) | ((state.buttons & ~common) << s_hatButtonCount);
+    /* the menus take any button for Enter, there the D-pad sends the arrow keys */
+    if (Gamepad::isPolled())
+        buttons |= x86::reg64(state.hats[0] & 0xf) << s_firstHatButton;
+    return buttons;
+}
+
 IDirectInputDevice::IDirectInputDevice(Input* input)
     :   IUnknown(IID_IDirectInputDevice2A)
 {
@@ -122,7 +149,7 @@ HRESULT IDirectInputDevice::GetCapabilities(WinApplication* app, x86::CPU& cpu,
     lpDIDevCaps->dwSize = sizeof(DIDEVCAPS);
     lpDIDevCaps->dwFlags = DIDC_ATTACHED | DIDC_POLLEDDATAFORMAT /* | DIDC_FORCEFEEDBACK */;
     lpDIDevCaps->dwDevType = 4;
-    lpDIDevCaps->dwButtons = dynamic_cast<Input*>(m_resource)->getButtonCount();
+    lpDIDevCaps->dwButtons = getButtonCount(dynamic_cast<Input*>(m_resource));
     lpDIDevCaps->dwAxes = dynamic_cast<Input*>(m_resource)->getAxesCount();
     return 0;
 }
@@ -195,13 +222,17 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
         state->lRx = 0x7fff + gpState.axes[2];
         state->lRy = 0x7fff + gpState.axes[3];
         state->lRz = 0x7fff + gpState.axes[5];
+        /* NFS II SE does not read Rx and Ry, but the sliders */
+        state->rglSlider[0] = state->lRx;
+        state->rglSlider[1] = state->lRy;
         state->rgdwPOV[0] = -1;
         state->rgdwPOV[1] = -1;
         state->rgdwPOV[2] = -1;
         state->rgdwPOV[3] = -1;
+        x86::reg64 buttons = getButtons(gamepad, gpState);
         for (int button = 0; button < 16; ++button)
         {
-            state->rgbButtons[button] = (gpState.buttons & (1ll<<button)) ? 0x80 : 0x00;
+            state->rgbButtons[button] = (buttons & (1ll<<button)) ? 0x80 : 0x00;
         }
     }
     app->lockContext(cpu);
