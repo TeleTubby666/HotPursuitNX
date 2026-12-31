@@ -158,7 +158,7 @@ void Force::update()
         s_lastRumble = now;
         /* most forces are a few percent of the maximum, too weak for the motors */
         float strength = std::sqrt(level) * 65535.f;
-        Gamepad::rumble(Uint16(strength * 0.6f), Uint16(strength * 0.4f), level > 0.f ? 250 : 0);
+        Gamepad::rumble(Uint16(strength), Uint16(strength), level > 0.f ? 250 : 0);
     }
     SDL_UnlockMutex(s_forceMutex);
 }
