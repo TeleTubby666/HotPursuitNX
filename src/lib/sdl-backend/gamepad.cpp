@@ -42,7 +42,8 @@ static const SDL_GamepadButton s_gamepadButtons[] =
 static GamepadState s_state;
 static Gamepad* s_gp1;
 
-static const x86::reg32 s_backButton = 6;
+/* B and Back are Escape in the menus */
+static const x86::reg64 s_escapeButtons = (1 << 1) | (1 << 6);
 static const Uint64 s_menuTimeout = 200;
 static GamepadState s_menuState;
 static x86::reg8 s_menuDirections;
@@ -185,16 +186,20 @@ bool Gamepad::updateMenu()
     bool pressed = false;
     if (isInMenu())
     {
-        const x86::reg64 back = x86::reg64(1) << s_backButton;
-        pressed = (directions & ~s_menuDirections) || (state.buttons & ~s_menuState.buttons & ~back);
-        if ((state.buttons ^ s_menuState.buttons) & back)
+        x86::reg64 changed = state.buttons ^ s_menuState.buttons;
+        pressed = (directions & ~s_menuDirections) || (state.buttons & changed & ~s_escapeButtons);
+        for (x86::reg32 button = 0; button < 64; ++button)
         {
-            SDL_Event event;
-            event.type = state.buttons & back ? SDL_EVENT_JOYSTICK_BUTTON_DOWN : SDL_EVENT_JOYSTICK_BUTTON_UP;
-            event.jbutton.which = 0;
-            event.jbutton.button = s_backButton;
-            event.jbutton.down = !!(state.buttons & back);
-            SDL_PushEvent(&event);
+            x86::reg64 bMask = x86::reg64(1) << button;
+            if (changed & s_escapeButtons & bMask)
+            {
+                SDL_Event event;
+                event.type = state.buttons & bMask ? SDL_EVENT_JOYSTICK_BUTTON_DOWN : SDL_EVENT_JOYSTICK_BUTTON_UP;
+                event.jbutton.which = 0;
+                event.jbutton.button = button;
+                event.jbutton.down = !!(state.buttons & bMask);
+                SDL_PushEvent(&event);
+            }
         }
     }
     s_menuState = state;
@@ -382,8 +387,7 @@ bool Gamepad::isPolled()
 GamepadState Gamepad::getMenuState() const
 {
     GamepadState result = this == s_gp1 ? s_menuState : getState();
-    /* Back is Escape */
-    result.buttons &= ~(x86::reg64(1) << s_backButton);
+    result.buttons &= ~s_escapeButtons;
     return result;
 }
 

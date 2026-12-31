@@ -274,13 +274,13 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                     {
                         if (event.jbutton.which == 0)
                         {
-                            if (event.jbutton.button == 7)
+                            if (event.jbutton.button == 0 || event.jbutton.button == 7)
                             {
                                 /* simulate Enter */
                                 result->wParam = DWORD(SDLK_RETURN);
                                 result->lParam = 1 | s_scancodeTable[SDL_SCANCODE_RETURN] << 16;
                             }
-                            else if (event.jbutton.button == 6)
+                            else if (event.jbutton.button == 1 || event.jbutton.button == 6)
                             {
                                 /* simulate Escape */
                                 result->wParam = DWORD(SDLK_ESCAPE);
@@ -423,6 +423,7 @@ x86::reg32 Window::getMessage(const x86::CPU& cpu, MSG* result, Window *window, 
                             event.key.scancode = SDL_SCANCODE_DOWN;
                             SDL_PushEvent(&event);
                         }
+                        s_prevHatButtons = hatButtons;
                         break;
                     }
                     break;
