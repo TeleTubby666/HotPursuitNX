@@ -70,6 +70,8 @@ enum SocketOption
     SO_CONNECT_TIME             = 0x700C
 };
 
+static const SOCKET INVALID_SOCKET = ~SOCKET(0);
+
 int select(WinApplication* app, x86::CPU& cpu, int nfds,
            fd_set* readfds, fd_set* writefds, fd_set* exceptfds,
            const timeval *timeout)
@@ -207,11 +209,13 @@ int closesocket(WinApplication* app, x86::CPU& cpu, SOCKET s)
 
 SOCKET socket(WinApplication* app, x86::CPU& cpu, int af, int type, int protocol)
 {
+    NFS2_USE(app);
     NFS2_USE(cpu);
-    NFS2_ASSERT(af == 6);    // AF_IPX
-    NFS2_ASSERT(type == 2);  // SOCK_DGRAM
-    NFS2_ASSERT(protocol == 1000);
-    return app->allocateResource(new Socket());
+    NFS2_USE(af);
+    NFS2_USE(type);
+    NFS2_USE(protocol);
+    /* sending and receiving is not implemented */
+    return INVALID_SOCKET;
 }
 
 int WSACleanup(WinApplication* app, x86::CPU& cpu)

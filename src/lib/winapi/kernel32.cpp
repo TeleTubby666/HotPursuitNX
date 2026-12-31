@@ -845,7 +845,7 @@ HMODULE LoadLibraryA(WinApplication* app, x86::CPU& cpu,
     {
         delete lib;
         //NFS2_ASSERT(false);
-        return -1;
+        return 0;
     }
 }
 
