@@ -2972,7 +2972,7 @@ L_0x004766b1:
     app->getMemory<x86::reg32>(cpu.esp-4) = 0 /*0x0*/;
     cpu.esp -= 4;
     // 004766b4  89d1                   -mov ecx, edx
-    cpu.ecx = cpu.edx;
+    cpu.ecx = app->getMemory<x86::reg32>(cpu.edx);
     // 004766b6  6a00                   -push 0
     app->getMemory<x86::reg32>(cpu.esp-4) = 0 /*0x0*/;
     cpu.esp -= 4;

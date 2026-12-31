@@ -528,7 +528,7 @@ L_0x00464c81:
     app->getMemory<x86::reg32>(cpu.esp-4) = 0 /*0x0*/;
     cpu.esp -= 4;
     // 00464c84  89d1                   -mov ecx, edx
-    cpu.ecx = cpu.edx;
+    cpu.ecx = app->getMemory<x86::reg32>(cpu.edx);
     // 00464c86  6a00                   -push 0
     app->getMemory<x86::reg32>(cpu.esp-4) = 0 /*0x0*/;
     cpu.esp -= 4;
