@@ -10,6 +10,8 @@ namespace win32
 
 /* address of the variable of the game that is set while the pause menu is open, 0 if unknown */
 extern x86::reg32 g_pauseVariable;
+/* address of the time at which the menus look at the joystick again, 0 if unknown */
+extern x86::reg32 g_menuTimeVariable;
 
 enum InputType
 {
@@ -69,7 +71,11 @@ public:
     static bool isPolled();
 
     GamepadState getState() const;
+    GamepadState getMenuState() const;
     static void updateKeys();
+    /* called when a menu reads the mouse, returns true for a new press */
+    static bool updateMenu();
+    static bool isInMenu();
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
 private:

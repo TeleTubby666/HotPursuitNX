@@ -9,6 +9,7 @@ namespace win32
 {
 
 x86::reg32 g_pauseVariable = 0;
+x86::reg32 g_menuTimeVariable = 0;
 
 static x86::reg32 s_kbPoll = 3;
 static bool s_polled = false;
@@ -40,6 +41,12 @@ static const SDL_GamepadButton s_gamepadButtons[] =
 
 static GamepadState s_state;
 static Gamepad* s_gp1;
+
+static const x86::reg32 s_backButton = 6;
+static const Uint64 s_menuTimeout = 200;
+static GamepadState s_menuState;
+static x86::reg8 s_menuDirections;
+static Uint64 s_menuTime = 0;
 
 struct MouseAction
 {
@@ -92,7 +99,7 @@ void Gamepad::updateKeys()
     {
         Force::update();
         SDL_UpdateJoysticks();
-        if (s_kbPoll == 0)
+        if (s_kbPoll == 0 && !isInMenu())
         {
             GamepadState state = s_gp1->getState();
             SDL_Event event;
@@ -138,13 +145,62 @@ void Gamepad::updateKeys()
                 }
             }
             /* a held direction stays pressed, the menus of NFS II SE poll now and then */
-            x86::reg8 hat = s_state.hats[0] & s_gp1->getState().hats[0];
+            x86::reg8 hat = isInMenu() ? 0 : s_state.hats[0] & s_gp1->getState().hats[0];
             pushHat(hat);
             memset(&s_state, 0, sizeof(s_state));
             s_state.hats[0] = hat;
-            s_kbPoll--;
+            if (s_kbPoll)
+                s_kbPoll--;
         }
     }
+}
+
+static x86::reg8 getDirections(const GamepadState& state, x86::reg8 held)
+{
+    x86::reg8 result = state.hats[0];
+    if (state.axes[0] < (held & SDL_HAT_LEFT ? -0x2000 : -0x4000))
+        result |= SDL_HAT_LEFT;
+    if (state.axes[0] > (held & SDL_HAT_RIGHT ? 0x2000 : 0x4000))
+        result |= SDL_HAT_RIGHT;
+    if (state.axes[1] < (held & SDL_HAT_UP ? -0x2000 : -0x4000))
+        result |= SDL_HAT_UP;
+    if (state.axes[1] > (held & SDL_HAT_DOWN ? 0x2000 : 0x4000))
+        result |= SDL_HAT_DOWN;
+    return result;
+}
+
+bool Gamepad::isInMenu()
+{
+    return s_menuTime && SDL_GetTicks() - s_menuTime < s_menuTimeout;
+}
+
+bool Gamepad::updateMenu()
+{
+    Uint64 now = SDL_GetTicks();
+    if (!s_gp1 || now - s_menuTime < 4)
+        return false;
+    SDL_UpdateJoysticks();
+    GamepadState state = s_gp1->getState();
+    x86::reg8 directions = getDirections(state, s_menuDirections);
+    bool pressed = false;
+    if (isInMenu())
+    {
+        const x86::reg64 back = x86::reg64(1) << s_backButton;
+        pressed = (directions & ~s_menuDirections) || (state.buttons & ~s_menuState.buttons & ~back);
+        if ((state.buttons ^ s_menuState.buttons) & back)
+        {
+            SDL_Event event;
+            event.type = state.buttons & back ? SDL_EVENT_JOYSTICK_BUTTON_DOWN : SDL_EVENT_JOYSTICK_BUTTON_UP;
+            event.jbutton.which = 0;
+            event.jbutton.button = s_backButton;
+            event.jbutton.down = !!(state.buttons & back);
+            SDL_PushEvent(&event);
+        }
+    }
+    s_menuState = state;
+    s_menuDirections = directions;
+    s_menuTime = now;
+    return pressed;
 }
 
 static void pushMouseAction(const MouseAction& action)
@@ -321,6 +377,14 @@ void Gamepad::rumble(Uint16 low, Uint16 high, Uint32 duration)
 bool Gamepad::isPolled()
 {
     return s_polled;
+}
+
+GamepadState Gamepad::getMenuState() const
+{
+    GamepadState result = this == s_gp1 ? s_menuState : getState();
+    /* Back is Escape */
+    result.buttons &= ~(x86::reg64(1) << s_backButton);
+    return result;
 }
 
 GamepadState Gamepad::getState() const

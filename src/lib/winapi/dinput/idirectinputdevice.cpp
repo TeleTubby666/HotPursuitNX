@@ -229,7 +229,8 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
     {
         NFS2_ASSERT(cbData == sizeof(DIJOYSTATE));
         DIJOYSTATE* state = reinterpret_cast<DIJOYSTATE*>(lpvData);
-        GamepadState gpState = gamepad->getState();
+        bool inMenu = Gamepad::isInMenu();
+        GamepadState gpState = inMenu ? gamepad->getMenuState() : gamepad->getState();
         state->lX = 0x7fff + gpState.axes[0];
         state->lY = 0x7fff + gpState.axes[1];
         state->lZ = 0x7fff + gpState.axes[4];
@@ -243,9 +244,9 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
         state->rgdwPOV[1] = -1;
         state->rgdwPOV[2] = -1;
         state->rgdwPOV[3] = -1;
-        if (g_pauseVariable && app->getMemory<x86::reg32>(g_pauseVariable))
+        if (inMenu || (g_pauseVariable && app->getMemory<x86::reg32>(g_pauseVariable)))
         {
-            /* the pause menu follows the stick and takes any button for Enter */
+            /* the menus of NFS II SE follow the stick and take any button for Enter */
             if (gpState.hats[0] & SDL_HAT_LEFT)
                 state->lX = 0;
             if (gpState.hats[0] & SDL_HAT_RIGHT)
@@ -272,6 +273,16 @@ HRESULT IDirectInputDevice::GetDeviceData(WinApplication* app, x86::CPU& cpu,
     NFS2_USE(app);
     NFS2_USE(cpu);
     NFS2_ASSERT(dynamic_cast<Mouse*>(m_resource));
+    if (g_menuTimeVariable)
+    {
+        /* The menus of NFS II SE read the mouse in every pass, but the joystick only every 250 ms.
+         * Let them look at it at once after a press. */
+        app->unlockContext(cpu);
+        bool pressed = Gamepad::updateMenu();
+        app->lockContext(cpu);
+        if (pressed)
+            app->getMemory<x86::reg32>(g_menuTimeVariable) = 0;
+    }
     if (!rgdod)
     {
         if (!(dwFlags & DIGDD_PEEK))
