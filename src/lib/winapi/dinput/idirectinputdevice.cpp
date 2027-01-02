@@ -231,6 +231,9 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
         DIJOYSTATE* state = reinterpret_cast<DIJOYSTATE*>(lpvData);
         bool inMenu = Gamepad::isInMenu();
         GamepadState gpState = inMenu ? gamepad->getMenuState() : gamepad->getState();
+        bool paused = g_pauseVariable && app->getMemory<x86::reg32>(g_pauseVariable);
+        if (g_menuCursorVariable && !app->getMemory<x86::reg32>(g_menuCursorVariable))
+            Gamepad::updateRace(gpState, paused);
         state->lX = 0x7fff + gpState.axes[0];
         state->lY = 0x7fff + gpState.axes[1];
         state->lZ = 0x7fff + gpState.axes[4];
@@ -244,7 +247,7 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
         state->rgdwPOV[1] = -1;
         state->rgdwPOV[2] = -1;
         state->rgdwPOV[3] = -1;
-        if (inMenu || (g_pauseVariable && app->getMemory<x86::reg32>(g_pauseVariable)))
+        if (inMenu || paused)
         {
             /* the menus of NFS II SE follow the stick and take any button for Enter */
             if (gpState.hats[0] & SDL_HAT_LEFT)

@@ -12,6 +12,8 @@ namespace win32
 extern x86::reg32 g_pauseVariable;
 /* address of the time at which the menus look at the joystick again, 0 if unknown */
 extern x86::reg32 g_menuTimeVariable;
+/* address of the cursor of the menus, the game frees it for a race, 0 if unknown */
+extern x86::reg32 g_menuCursorVariable;
 
 enum InputType
 {
@@ -76,6 +78,8 @@ public:
     /* called when a menu reads the mouse, returns true for a new press */
     static bool updateMenu();
     static bool isInMenu();
+    /* called when the game reads the gamepad during a race: Start is Escape */
+    static void updateRace(GamepadState& state, bool paused);
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
     /* default controls of player 1 of NFS II SE, only for a gamepad known to SDL */

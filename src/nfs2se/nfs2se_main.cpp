@@ -36,6 +36,7 @@ int main(int argc, char* argv[])
     SDL_Init(SDL_INIT_EVENTS|SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMEPAD);
     win32::g_pauseVariable = 0x4fd568;
     win32::g_menuTimeVariable = 0x4bfd94;
+    win32::g_menuCursorVariable = 0x4c2844;
     {
         nfs2se::Application app(argv[0]);
         app.execute();

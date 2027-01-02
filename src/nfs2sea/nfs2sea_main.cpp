@@ -37,6 +37,7 @@ int main(int argc, char* argv[])
     SDL_Init(SDL_INIT_EVENTS|SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMEPAD);
     win32::g_pauseVariable = 0x53ecf8;
     win32::g_menuTimeVariable = 0x4cffb4;
+    win32::g_menuCursorVariable = 0x4d2a8c;
     win32::g_voodooGraphics = true;
     {
         nfs2sea::Application app(argv[0]);

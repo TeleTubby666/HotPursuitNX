@@ -10,6 +10,7 @@ namespace win32
 
 x86::reg32 g_pauseVariable = 0;
 x86::reg32 g_menuTimeVariable = 0;
+x86::reg32 g_menuCursorVariable = 0;
 
 static x86::reg32 s_kbPoll = 3;
 static bool s_polled = false;
@@ -44,10 +45,12 @@ static Gamepad* s_gp1;
 
 /* B and Back are Escape in the menus */
 static const x86::reg64 s_escapeButtons = (1 << 1) | (1 << 6);
+static const x86::reg64 s_startButton = 1 << 7;
 static const Uint64 s_menuTimeout = 200;
 static GamepadState s_menuState;
 static x86::reg8 s_menuDirections;
 static Uint64 s_menuTime = 0;
+static bool s_startPressed = false;
 
 struct MouseAction
 {
@@ -94,15 +97,46 @@ static void pushHat(x86::reg8 hat)
     }
 }
 
+static void pushEscape(bool down)
+{
+    SDL_Event event;
+    event.type = down ? SDL_EVENT_JOYSTICK_BUTTON_DOWN : SDL_EVENT_JOYSTICK_BUTTON_UP;
+    event.jbutton.which = 0;
+    event.jbutton.button = 6;
+    event.jbutton.down = down;
+    SDL_PushEvent(&event);
+}
+
+void Gamepad::updateRace(GamepadState& state, bool paused)
+{
+    if (!s_gp1 || !s_gp1->m_gamepad)
+        return;
+    if ((state.buttons & s_startButton) && !s_startPressed)
+    {
+        s_startPressed = true;
+        pushEscape(true);
+    }
+    /* the pause menu takes any button for Enter */
+    if (paused)
+        state.buttons &= ~s_startButton;
+}
+
 void Gamepad::updateKeys()
 {
     if (s_gp1)
     {
         Force::update();
         SDL_UpdateJoysticks();
+        if (s_startPressed && !(s_gp1->getState().buttons & s_startButton))
+        {
+            s_startPressed = false;
+            pushEscape(false);
+        }
         if (s_kbPoll == 0 && !isInMenu())
         {
             GamepadState state = s_gp1->getState();
+            if (s_startPressed)
+                state.buttons &= ~s_startButton;
             SDL_Event event;
             for (x86::reg32 axis = 0; axis < 10; ++axis)
             {
