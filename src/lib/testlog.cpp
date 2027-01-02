@@ -17,15 +17,36 @@
 
 static FILE* s_log;
 
+/* The showcase of NFS III looks for the pictures of every car in every frame: a file message is not repeated while it is
+ * among the last ones. SDL calls logOutput with its lock held. */
+static bool isRepeated(const std::string& message)
+{
+    static std::string s_recent[64];
+    static size_t s_next;
+    if (message.compare(0, 13, "opening file ") != 0 && message.compare(0, 13, "closing file ") != 0
+     && message.compare(0, 20, "unable to open file ") != 0)
+        return false;
+    for (size_t i = 0; i < 64; ++i)
+        if (s_recent[i] == message)
+            return true;
+    s_recent[s_next] = message;
+    s_next = (s_next + 1) % 64;
+    return false;
+}
+
 static void SDLCALL logOutput(void*, int, SDL_LogPriority priority, const char* message)
 {
+    if (isRepeated(message))
+        return;
     if (s_log)
     {
         fprintf(s_log, "[%9.3f] t%llu %s%s\n", double(SDL_GetTicksNS()) / 1e9, (unsigned long long) SDL_GetCurrentThreadID(),
                 priority >= SDL_LOG_PRIORITY_ERROR ? "ERROR: " : "", message);
         fflush(s_log);
     }
-    fprintf(stderr, "%s%s\n", priority >= SDL_LOG_PRIORITY_ERROR ? "ERROR: " : "", message);
+    /* in one piece: fprintf of MinGW writes to the console character by character, about 8 ms for a line */
+    const std::string line = std::string(priority >= SDL_LOG_PRIORITY_ERROR ? "ERROR: " : "") + message + "\n";
+    fwrite(line.data(), 1, line.size(), stderr);
 }
 
 void nfs2_assertFailed(const char* expression, const char* file, int line, const char* function)
