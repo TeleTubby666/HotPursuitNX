@@ -3,6 +3,7 @@
 #include <lib/registry.h>
 #include <nfs3hp.h>
 #include <string>
+#include <lib/gamepad.h>
 
 static std::string getExeDirectory(const char* argv0)
 {
@@ -35,6 +36,7 @@ int main(int argc, char* argv[])
     }
     SDL_Init(SDL_INIT_EVENTS|SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMEPAD);
     {
+        win32::g_pauseVariable = 0x7d36a0;
         nfs3hp::Application app("nfs3.exe");
         app.addRegistryKey(win32::HKEY_LOCAL_MACHINE, "SOFTWARE\\Electronic Arts\\Need For Speed III", "3D Device Description", new win32::RegistryValue("3Dfx Voodoo 2"));
         app.addRegistryKey(win32::HKEY_LOCAL_MACHINE, "SOFTWARE\\Electronic Arts\\Need For Speed III", "3D Card", new win32::RegistryValue("3Dfx Voodoo 2"));

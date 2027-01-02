@@ -11,6 +11,7 @@ namespace win32
 x86::reg32 g_pauseVariable = 0;
 x86::reg32 g_menuTimeVariable = 0;
 x86::reg32 g_menuCursorVariable = 0;
+std::atomic<bool> g_readingRace(false);
 
 static x86::reg32 s_kbPoll = 3;
 static bool s_polled = false;
@@ -50,7 +51,7 @@ static const Uint64 s_menuTimeout = 200;
 static GamepadState s_menuState;
 static x86::reg8 s_menuDirections;
 static Uint64 s_menuTime = 0;
-static bool s_startPressed = false;
+static std::atomic<bool> s_startPressed(false);
 
 /* NFS III waits for a new assignment: what was held before is hidden until it is released */
 static GamepadState s_hidden;
@@ -139,11 +140,8 @@ void Gamepad::updateRace(GamepadState& state, bool paused)
 {
     if (!s_gp1 || !s_gp1->m_gamepad)
         return;
-    if ((state.buttons & s_startButton) && !s_startPressed)
-    {
-        s_startPressed = true;
+    if ((state.buttons & s_startButton) && !s_startPressed.exchange(true))
         pushEscape(true);
-    }
     /* the pause menu takes any button for Enter */
     if (paused)
         state.buttons &= ~s_startButton;

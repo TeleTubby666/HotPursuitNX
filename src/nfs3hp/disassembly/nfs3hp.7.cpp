@@ -1,5 +1,6 @@
 #include "nfs3hp.h"
 #include <lib/thread.h>
+#include <lib/gamepad.h>
 
 namespace nfs3hp
 {
@@ -19431,6 +19432,7 @@ void Application::sub_4315a0(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
+    win32::g_readingRace = true;
     // 004315a0  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
@@ -19701,6 +19703,7 @@ L_0x0043167a:
     // 0043167b  e934ffffff             -jmp 0x4315b4
     goto L_0x004315b4;
 L_0x00431680:
+    win32::g_readingRace = false;
     // 00431680  5d                     -pop ebp
     cpu.ebp = app->getMemory<x86::reg32>(cpu.esp);
     cpu.esp += 4;

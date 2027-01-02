@@ -3,6 +3,7 @@
 
 #include <lib/winapp.h>
 #include <SDL3/SDL.h>
+#include <atomic>
 
 
 namespace win32
@@ -14,6 +15,8 @@ extern x86::reg32 g_pauseVariable;
 extern x86::reg32 g_menuTimeVariable;
 /* address of the cursor of the menus, the game frees it for a race, 0 if unknown */
 extern x86::reg32 g_menuCursorVariable;
+/* set while NFS III reads the gamepad for a race */
+extern std::atomic<bool> g_readingRace;
 
 enum InputType
 {
