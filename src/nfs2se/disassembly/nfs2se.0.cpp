@@ -1,5 +1,6 @@
 #include "nfs2se.h"
 #include <lib/thread.h>
+#include <lib/gamepad.h>
 
 namespace nfs2se
 {
@@ -33795,6 +33796,7 @@ L_0x0040941a:
     app->getMemory<x86::reg32>(x86::reg32(5103456) /* 0x4ddf60 */) = cpu.eax;
     // 00409689  83c408                 -add esp, 8
     (cpu.esp) += x86::reg32(x86::sreg32(8 /*0x8*/));
+    win32::Gamepad::setDefaultControls(app, 0x4ddeec);
     // 0040968c  5a                     -pop edx
     cpu.edx = app->getMemory<x86::reg32>(cpu.esp);
     cpu.esp += 4;

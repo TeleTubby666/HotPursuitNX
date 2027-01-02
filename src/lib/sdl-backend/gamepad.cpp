@@ -379,6 +379,32 @@ void Gamepad::rumble(Uint16 low, Uint16 high, Uint32 duration)
         SDL_RumbleJoystick(s_gp1->m_joystick, low, high, duration);
 }
 
+void Gamepad::setDefaultControls(WinApplication* app, x86::reg32 controls)
+{
+    /* type (1 axis, 2 button), then the number of the button or start, end and number of the axis */
+    static const x86::reg32 s_controls[] =
+    {
+        0x00680001, /* steer left: left stick */
+        0x0098ff01, /* steer right: left stick */
+        0x0314ec01, /* gas: right trigger */
+        0x0214ec01, /* brake: left trigger */
+        0x00000202, /* look behind: X */
+        0x00000002, /* camera: A */
+        0x00000102, /* handbrake: B */
+        0x00000302, /* horn: Y */
+        0x00000502, /* shift up: right shoulder */
+        0x00000402  /* shift down: left shoulder */
+    };
+    int count = 0;
+    SDL_JoystickID *ids = SDL_GetJoysticks(&count);
+    if (ids && count && SDL_IsGamepad(ids[0]))
+    {
+        for (x86::reg32 i = 0; i < SDL_arraysize(s_controls); ++i)
+            app->getMemory<x86::reg32>(controls + 4 * i) = s_controls[i];
+    }
+    SDL_free(ids);
+}
+
 bool Gamepad::isPolled()
 {
     return s_polled;

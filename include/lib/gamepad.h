@@ -78,6 +78,8 @@ public:
     static bool isInMenu();
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
+    /* default controls of player 1 of NFS II SE, only for a gamepad known to SDL */
+    static void setDefaultControls(WinApplication* app, x86::reg32 controls);
 private:
     SDL_Joystick*   m_joystick;
     SDL_Gamepad*    m_gamepad;      /* null for a wheel or a joystick */
