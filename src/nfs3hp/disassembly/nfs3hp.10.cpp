@@ -9822,6 +9822,7 @@ L_0x0043c2da:
     // 0043c2e6  8d4258                 -lea eax, [edx + 0x58]
     cpu.eax = x86::reg32(cpu.edx + x86::reg32(88) /* 0x58 */);
     cpu.eax = win32::Gamepad::getAxisLetter(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)), cpu.eax);
+    app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-4)) = win32::Gamepad::getAxisArrow(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)), app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-4)));
     // 0043c2e9  8b1534925500           -mov edx, dword ptr [0x559234]
     cpu.edx = app->getMemory<x86::reg32>(x86::reg32(5607988) /* 0x559234 */);
     // 0043c2ef  85d2                   +test edx, edx
