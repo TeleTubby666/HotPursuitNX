@@ -83,6 +83,8 @@ public:
     /* NFS III waits for a button or an axis in the controls menu */
     static void startAssignment();
     static void updateAssignment(GamepadState& state);
+    /* NFS III shows X, Y and Z for the axes 3 to 5 as well, the triggers are L and R */
+    static x86::reg32 getAxisLetter(x86::reg32 control, x86::reg32 letter);
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
     /* default controls of player 1 of NFS II SE, only for a gamepad known to SDL */
