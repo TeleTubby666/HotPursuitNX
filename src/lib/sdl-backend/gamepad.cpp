@@ -524,6 +524,50 @@ bool Gamepad::isTrigger(x86::reg32 control)
     return (axis == 2 || axis == 5) && isKnown(control >> 28);
 }
 
+static const char* getLabelName(SDL_GamepadButtonLabel label)
+{
+    switch (label)
+    {
+    case SDL_GAMEPAD_BUTTON_LABEL_A:        return "A";
+    case SDL_GAMEPAD_BUTTON_LABEL_B:        return "B";
+    case SDL_GAMEPAD_BUTTON_LABEL_X:        return "X";
+    case SDL_GAMEPAD_BUTTON_LABEL_Y:        return "Y";
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS:    return "Cross";
+    case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE:   return "Circle";
+    case SDL_GAMEPAD_BUTTON_LABEL_SQUARE:   return "Square";
+    case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE: return "Triangle";
+    default:                                return nullptr;
+    }
+}
+
+const char* Gamepad::getButtonName(x86::reg32 control)
+{
+    /* the buttons in the order of the game: the D-pad follows after the first 11 */
+    static const char* const s_names[] =
+    {
+        "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "LS", "RS", "Guide",
+        "D-Pad Up", "D-Pad Right", "D-Pad Down", "D-Pad Left"
+    };
+    x86::reg32 player = control >> 28;
+    if (isTrigger(control))
+        return ((control >> 24) & 0xf) == 2 ? "LT" : "RT";
+    x86::reg32 button = (control >> 8) & 0xfffff;
+    if (button >= SDL_arraysize(s_names) || !isKnown(player))
+        return nullptr;
+    if (button < 4)
+    {
+        int count = 0;
+        SDL_JoystickID *ids = SDL_GetJoysticks(&count);
+        const char* name = nullptr;
+        if (ids && player < x86::reg32(count))
+            name = getLabelName(SDL_GetGamepadButtonLabelForType(SDL_GetGamepadTypeForID(ids[player]), s_gamepadButtons[button]));
+        SDL_free(ids);
+        if (name)
+            return name;
+    }
+    return s_names[button];
+}
+
 bool Gamepad::isPolled()
 {
     return s_polled;

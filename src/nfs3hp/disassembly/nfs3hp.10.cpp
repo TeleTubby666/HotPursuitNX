@@ -9240,6 +9240,15 @@ static bool showsTrigger(win32::WinApplication* app, const x86::CPU& cpu)
     return win32::Gamepad::isTrigger(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)));
 }
 
+/* the text at ebp - 100 ends with the letter of the game */
+static void showButtonName(win32::WinApplication* app, const x86::CPU& cpu)
+{
+    const char* name = win32::Gamepad::getButtonName(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)));
+    char* text = &app->getMemory<char>(cpu.ebp + x86::reg32(-100));
+    if (name && *text)
+        strcpy(text + strlen(text) - 1, name);
+}
+
 void Application::sub_43c110(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
@@ -9828,8 +9837,6 @@ L_0x0043c2da:
     }
     // 0043c2e6  8d4258                 -lea eax, [edx + 0x58]
     cpu.eax = x86::reg32(cpu.edx + x86::reg32(88) /* 0x58 */);
-    if (showsTrigger(app, cpu))
-        cpu.eax = ((app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)) >> 24) & 0xf) == 2 ? 'L' : 'R';
     // 0043c2e9  8b1534925500           -mov edx, dword ptr [0x559234]
     cpu.edx = app->getMemory<x86::reg32>(x86::reg32(5607988) /* 0x559234 */);
     // 0043c2ef  85d2                   +test edx, edx
@@ -10609,7 +10616,7 @@ L_0x0043c65b:
     (cpu.esp) += x86::reg32(x86::sreg32(16 /*0x10*/));
     if (showsTrigger(app, cpu))
     {
-        strcat(&app->getMemory<char>(cpu.ebp + x86::reg32(-100)), "T");
+        showButtonName(app, cpu);
         cpu.edx = 0;
     }
     // 0043c678  8b5df4                 -mov ebx, dword ptr [ebp - 0xc]
@@ -10754,6 +10761,7 @@ L_0x0043c6a8:
     if (cpu.terminate) return;
     // 0043c715  83c410                 -add esp, 0x10
     (cpu.esp) += x86::reg32(x86::sreg32(16 /*0x10*/));
+    showButtonName(app, cpu);
     // 0043c718  8b5df4                 -mov ebx, dword ptr [ebp - 0xc]
     cpu.ebx = app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-12) /* -0xc */);
     // 0043c71b  01ce                   -add esi, ecx

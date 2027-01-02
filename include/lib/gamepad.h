@@ -88,6 +88,8 @@ public:
     static void updateAssignment(GamepadState& state);
     /* NFS III shows the triggers as buttons, not as axes */
     static bool isTrigger(x86::reg32 control);
+    /* name of a button or a trigger for the controls menu of NFS III, null if it is unknown */
+    static const char* getButtonName(x86::reg32 control);
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
     /* default controls of player 1 of NFS II SE, only for a gamepad known to SDL */
