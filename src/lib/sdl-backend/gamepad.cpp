@@ -446,6 +446,15 @@ void Gamepad::rumble(Uint16 low, Uint16 high, Uint32 duration)
         SDL_RumbleJoystick(s_gp1->m_joystick, low, high, duration);
 }
 
+static bool isKnown(x86::reg32 gamepadIndex)
+{
+    int count = 0;
+    SDL_JoystickID *ids = SDL_GetJoysticks(&count);
+    bool result = ids && gamepadIndex < x86::reg32(count) && SDL_IsGamepad(ids[gamepadIndex]);
+    SDL_free(ids);
+    return result;
+}
+
 void Gamepad::setDefaultControls(WinApplication* app, x86::reg32 controls)
 {
     /* type (1 axis, 2 button), then the number of the button or start, end and number of the axis */
@@ -462,14 +471,37 @@ void Gamepad::setDefaultControls(WinApplication* app, x86::reg32 controls)
         0x00000502, /* shift up: right shoulder */
         0x00000402  /* shift down: left shoulder */
     };
-    int count = 0;
-    SDL_JoystickID *ids = SDL_GetJoysticks(&count);
-    if (ids && count && SDL_IsGamepad(ids[0]))
+    if (isKnown(0))
     {
         for (x86::reg32 i = 0; i < SDL_arraysize(s_controls); ++i)
             app->getMemory<x86::reg32>(controls + 4 * i) = s_controls[i];
     }
-    SDL_free(ids);
+}
+
+void Gamepad::setDefaultControlsNFS3(WinApplication* app, x86::reg32 controls, x86::reg32 player)
+{
+    /* as above, the number of an axis is in the upper byte, the player in the upper 4 bits */
+    static const x86::reg32 s_controls[] =
+    {
+        0x0080ff01, /* steer right: left stick */
+        0x007f0001, /* steer left: left stick */
+        0x0500ff01, /* gas: right trigger */
+        0x0200ff01, /* brake: left trigger */
+        0x00000002, /* handbrake: A */
+        0x00000502, /* shift up: right shoulder */
+        0x00000402, /* shift down: left shoulder */
+        0x00000102, /* camera: B */
+        0x00000802, /* horn: left stick */
+        0x00000302, /* look behind: Y */
+        0x00000602, /* reset the car: Back */
+        0x00000202, /* spike strips: X */
+        0x00000902  /* lights: right stick */
+    };
+    if (isKnown(player))
+    {
+        for (x86::reg32 i = 0; i < SDL_arraysize(s_controls); ++i)
+            app->getMemory<x86::reg32>(controls + 4 * i) = s_controls[i] | (player << 28);
+    }
 }
 
 void Gamepad::startAssignment()

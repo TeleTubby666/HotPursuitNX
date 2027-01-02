@@ -1,5 +1,6 @@
 #include "nfs3hp.h"
 #include <lib/thread.h>
+#include <lib/gamepad.h>
 
 namespace nfs3hp
 {
@@ -7466,6 +7467,7 @@ L_0x0049057d:
         goto L_0x0049059e;
     }
 L_0x00490589:
+    win32::Gamepad::setDefaultControlsNFS3(app, (cpu.ecx == 1 ? 0x6fd240 : 0x6fd20c) + 52 * cpu.ebx, cpu.ebx);
     // 00490589  43                     -inc ebx
     (cpu.ebx)++;
     // 0049058a  46                     -inc esi
