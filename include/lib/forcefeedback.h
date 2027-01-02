@@ -12,6 +12,7 @@ enum ForceType
     ForceType_Constant,
     ForceType_Ramp,
     ForceType_Periodic,
+    ForceType_Sine,         /* the engine of NFS III, NFS II SE has none */
     ForceType_Condition
 };
 

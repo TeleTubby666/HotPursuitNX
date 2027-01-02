@@ -61,7 +61,11 @@ Force* IDirectInputEffect::createForce(REFGUID rguid)
     {
         return new Force(ForceType_Ramp);
     }
-    else if (*rguid == GUID_Square || *rguid == GUID_Sine || *rguid == GUID_Triangle
+    else if (*rguid == GUID_Sine)
+    {
+        return new Force(ForceType_Sine);
+    }
+    else if (*rguid == GUID_Square || *rguid == GUID_Triangle
           || *rguid == GUID_SawtoothUp || *rguid == GUID_SawtoothDown)
     {
         return new Force(ForceType_Periodic);
@@ -105,6 +109,7 @@ void IDirectInputEffect::setForceParameters(WinApplication* app, Force* force, L
             }
             break;
         case ForceType_Periodic:
+        case ForceType_Sine:
             {
                 NFS2_ASSERT(peff->cbTypeSpecificParams == sizeof(DIPERIODIC));
                 DIPERIODIC periodic = app->getMemory<DIPERIODIC>(peff->lpvTypeSpecificParams);

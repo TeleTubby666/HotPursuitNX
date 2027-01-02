@@ -16,6 +16,7 @@ static bool s_paused = false;
 static bool s_enabled = true;
 static float s_gain = 1.f;
 static float s_level = 0.f;
+static float s_engine = 0.f;
 static Uint64 s_lastRumble = 0;
 
 Force::Force(ForceType type)
@@ -123,6 +124,7 @@ float Force::getLevel(Uint64 now) const
             level += (std::abs(float(m_parameters.end)) - level) * float(now - m_startTime) / float(m_endTime - m_startTime);
         break;
     case ForceType_Periodic:
+    case ForceType_Sine:
         if (m_parameters.period > 20)
         {
             /* The games shorten the period with the revs of the engine (100 ms to 33 ms).
@@ -143,22 +145,33 @@ void Force::update()
     SDL_LockMutex(s_forceMutex);
     Uint64 now = SDL_GetTicks();
     float level = 0.f;
+    float engine = 0.f;
     for (std::vector<Force*>::iterator it = s_forces.begin(); it != s_forces.end(); ++it)
     {
         if ((*it)->m_endTime && now >= (*it)->m_endTime)
             (*it)->m_playing = false;
         if ((*it)->m_playing && !s_paused && s_enabled)
-            level = std::max(level, (*it)->getLevel(now));
+        {
+            float& result = (*it)->m_type == ForceType_Sine ? engine : level;
+            result = std::max(result, (*it)->getLevel(now));
+        }
     }
     level *= s_gain;
-    bool changed = std::abs(level - s_level) > 0.03f || (level == 0.f) != (s_level == 0.f);
-    if (changed || (level > 0.f && now - s_lastRumble >= 150))
+    engine *= s_gain;
+    bool changed = std::abs(level - s_level) > 0.03f || (level == 0.f) != (s_level == 0.f)
+                || std::abs(engine - s_engine) > 0.03f || (engine == 0.f) != (s_engine == 0.f);
+    bool active = level > 0.f || engine > 0.f;
+    if (changed || (active && now - s_lastRumble >= 150))
     {
         s_level = level;
+        s_engine = engine;
         s_lastRumble = now;
         /* most forces are a few percent of the maximum, too weak for the motors */
         float strength = std::sqrt(level) * 65535.f;
-        Gamepad::rumble(Uint16(strength), Uint16(strength), level > 0.f ? 250 : 0);
+        /* The engine never stops. It is only a light hum of the small motor,
+         * so that the road and the crashes stand out. */
+        float hum = std::sqrt(engine) * 0.35f * 65535.f;
+        Gamepad::rumble(Uint16(strength), Uint16(std::max(strength, hum)), active ? 250 : 0);
     }
     SDL_UnlockMutex(s_forceMutex);
 }
