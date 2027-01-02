@@ -9240,13 +9240,12 @@ static bool showsTrigger(win32::WinApplication* app, const x86::CPU& cpu)
     return win32::Gamepad::isTrigger(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)));
 }
 
-/* the text at ebp - 100 ends with the letter of the game */
+/* the text of the game is at ebp - 100 */
 static void showButtonName(win32::WinApplication* app, const x86::CPU& cpu)
 {
     const char* name = win32::Gamepad::getButtonName(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)));
-    char* text = &app->getMemory<char>(cpu.ebp + x86::reg32(-100));
-    if (name && *text)
-        strcpy(text + strlen(text) - 1, name);
+    if (name)
+        strcpy(&app->getMemory<char>(cpu.ebp + x86::reg32(-100)), name);
 }
 
 void Application::sub_43c110(WinApplication* app, x86::CPU& cpu)
@@ -10592,7 +10591,7 @@ L_0x0043c65b:
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.eax;
     cpu.esp -= 4;
     // 0043c65c  b857000000             -mov eax, 0x57
-    cpu.eax = showsTrigger(app, cpu) ? 85 /*0x55*/ : 87 /*0x57*/;
+    cpu.eax = 87 /*0x57*/;
     // 0043c661  e8ea510900             -call 0x4d1850
     cpu.esp -= 4;
     sub_4d1850(app, cpu);
