@@ -518,12 +518,10 @@ void Gamepad::updateAssignment(GamepadState& state)
         hideHeld(state);
 }
 
-x86::reg32 Gamepad::getAxisLetter(x86::reg32 control, x86::reg32 letter)
+bool Gamepad::isTrigger(x86::reg32 control)
 {
     x86::reg32 axis = (control >> 24) & 0xf;
-    if ((axis == 2 || axis == 5) && isKnown(control >> 28))
-        return axis == 2 ? 'L' : 'R';
-    return letter;
+    return (axis == 2 || axis == 5) && isKnown(control >> 28);
 }
 
 bool Gamepad::isPolled()

@@ -1,6 +1,7 @@
 #include "nfs3hp.h"
 #include <lib/thread.h>
 #include <lib/gamepad.h>
+#include <cstring>
 
 namespace nfs3hp
 {
@@ -9233,6 +9234,12 @@ L_0x0043c086:
 }
 
 /* align: skip 0x8d 0x80 0x00 0x00 0x00 0x00 0x8d 0x92 0x00 0x00 0x00 0x00 */
+/* the control of the row is at ebp - 8 */
+static bool showsTrigger(win32::WinApplication* app, const x86::CPU& cpu)
+{
+    return win32::Gamepad::isTrigger(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)));
+}
+
 void Application::sub_43c110(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
@@ -9821,14 +9828,15 @@ L_0x0043c2da:
     }
     // 0043c2e6  8d4258                 -lea eax, [edx + 0x58]
     cpu.eax = x86::reg32(cpu.edx + x86::reg32(88) /* 0x58 */);
-    cpu.eax = win32::Gamepad::getAxisLetter(app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)), cpu.eax);
+    if (showsTrigger(app, cpu))
+        cpu.eax = ((app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-8)) >> 24) & 0xf) == 2 ? 'L' : 'R';
     // 0043c2e9  8b1534925500           -mov edx, dword ptr [0x559234]
     cpu.edx = app->getMemory<x86::reg32>(x86::reg32(5607988) /* 0x559234 */);
     // 0043c2ef  85d2                   +test edx, edx
     cpu.clear_co();
     cpu.set_szp(static_cast<x86::reg32>(cpu.edx & cpu.edx));
     // 0043c2f1  0f8464030000           -je 0x43c65b
-    if (cpu.flags.zf)
+    if (cpu.flags.zf || showsTrigger(app, cpu))
     {
         goto L_0x0043c65b;
     }
@@ -10577,7 +10585,7 @@ L_0x0043c65b:
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.eax;
     cpu.esp -= 4;
     // 0043c65c  b857000000             -mov eax, 0x57
-    cpu.eax = 87 /*0x57*/;
+    cpu.eax = showsTrigger(app, cpu) ? 85 /*0x55*/ : 87 /*0x57*/;
     // 0043c661  e8ea510900             -call 0x4d1850
     cpu.esp -= 4;
     sub_4d1850(app, cpu);
@@ -10599,6 +10607,11 @@ L_0x0043c65b:
     if (cpu.terminate) return;
     // 0043c675  83c410                 -add esp, 0x10
     (cpu.esp) += x86::reg32(x86::sreg32(16 /*0x10*/));
+    if (showsTrigger(app, cpu))
+    {
+        strcat(&app->getMemory<char>(cpu.ebp + x86::reg32(-100)), "T");
+        cpu.edx = 0;
+    }
     // 0043c678  8b5df4                 -mov ebx, dword ptr [ebp - 0xc]
     cpu.ebx = app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-12) /* -0xc */);
     // 0043c67b  53                     -push ebx
@@ -10619,6 +10632,8 @@ L_0x0043c65b:
     cpu.esp -= 4;
     sub_452190(app, cpu);
     if (cpu.terminate) return;
+    if (showsTrigger(app, cpu))
+        goto L_0x0043c6a8;
     // 0043c68c  a1983d5f00             -mov eax, dword ptr [0x5f3d98]
     cpu.eax = app->getMemory<x86::reg32>(x86::reg32(6241688) /* 0x5f3d98 */);
     // 0043c691  8d1406                 -lea edx, [esi + eax]
@@ -10635,6 +10650,7 @@ L_0x0043c65b:
     cpu.esp -= 4;
     sub_4d7990(app, cpu);
     if (cpu.terminate) return;
+L_0x0043c6a8:
     // 0043c6a8  89ec                   -mov esp, ebp
     cpu.esp = cpu.ebp;
     // 0043c6aa  5d                     -pop ebp
