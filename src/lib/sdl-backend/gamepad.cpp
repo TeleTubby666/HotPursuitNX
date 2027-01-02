@@ -52,6 +52,10 @@ static x86::reg8 s_menuDirections;
 static Uint64 s_menuTime = 0;
 static bool s_startPressed = false;
 
+/* NFS III waits for a new assignment: what was held before is hidden until it is released */
+static GamepadState s_hidden;
+static bool s_assigning = false;
+
 struct MouseAction
 {
     bool        motion;
@@ -82,6 +86,30 @@ void Input::poll()
     s_polled = s_kbPoll != 0;
     s_kbPoll = 3;
     SDL_UpdateJoysticks();
+}
+
+/* the buttons, the left stick and the D-pad are keys in the menus */
+static GamepadState getHeld(const GamepadState& state)
+{
+    GamepadState result = state;
+    for (x86::reg32 axis = 0; axis < SDL_arraysize(result.axes); ++axis)
+        result.axes[axis] = axis < 2 && (state.axes[axis] < -0x2000 || state.axes[axis] > 0x2000);
+    return result;
+}
+
+static void hideHeld(GamepadState& state)
+{
+    GamepadState held = getHeld(state);
+    s_hidden.buttons &= held.buttons;
+    state.buttons &= ~s_hidden.buttons;
+    s_hidden.hats[0] &= held.hats[0];
+    state.hats[0] &= ~s_hidden.hats[0];
+    for (x86::reg32 axis = 0; axis < 2; ++axis)
+    {
+        s_hidden.axes[axis] &= held.axes[axis];
+        if (s_hidden.axes[axis])
+            state.axes[axis] = 0;
+    }
 }
 
 static void pushHat(x86::reg8 hat)
@@ -137,6 +165,11 @@ void Gamepad::updateKeys()
             GamepadState state = s_gp1->getState();
             if (s_startPressed)
                 state.buttons &= ~s_startButton;
+            /* the new assignment must not move the menu */
+            if (s_assigning)
+                s_hidden = getHeld(state);
+            s_assigning = false;
+            hideHeld(state);
             SDL_Event event;
             for (x86::reg32 axis = 0; axis < 10; ++axis)
             {
@@ -437,6 +470,22 @@ void Gamepad::setDefaultControls(WinApplication* app, x86::reg32 controls)
             app->getMemory<x86::reg32>(controls + 4 * i) = s_controls[i];
     }
     SDL_free(ids);
+}
+
+void Gamepad::startAssignment()
+{
+    if (s_gp1)
+    {
+        SDL_UpdateJoysticks();
+        s_hidden = getHeld(s_gp1->getState());
+        s_assigning = true;
+    }
+}
+
+void Gamepad::updateAssignment(GamepadState& state)
+{
+    if (s_assigning)
+        hideHeld(state);
 }
 
 bool Gamepad::isPolled()

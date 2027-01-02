@@ -234,6 +234,7 @@ HRESULT IDirectInputDevice::GetDeviceState(WinApplication* app, x86::CPU& cpu,
         bool paused = g_pauseVariable && app->getMemory<x86::reg32>(g_pauseVariable);
         if (g_menuCursorVariable && !app->getMemory<x86::reg32>(g_menuCursorVariable))
             Gamepad::updateRace(gpState, paused);
+        Gamepad::updateAssignment(gpState);
         state->lX = 0x7fff + gpState.axes[0];
         state->lY = 0x7fff + gpState.axes[1];
         state->lZ = 0x7fff + gpState.axes[4];

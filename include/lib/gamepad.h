@@ -80,6 +80,9 @@ public:
     static bool isInMenu();
     /* called when the game reads the gamepad during a race: Start is Escape */
     static void updateRace(GamepadState& state, bool paused);
+    /* NFS III waits for a button or an axis in the controls menu */
+    static void startAssignment();
+    static void updateAssignment(GamepadState& state);
     bool hasRumble() const;
     static void rumble(Uint16 low, Uint16 high, Uint32 duration);
     /* default controls of player 1 of NFS II SE, only for a gamepad known to SDL */

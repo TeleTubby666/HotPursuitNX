@@ -1,5 +1,6 @@
 #include "nfs3hp.h"
 #include <lib/thread.h>
+#include <lib/gamepad.h>
 
 namespace nfs3hp
 {
@@ -15793,6 +15794,7 @@ void Application::sub_43d920(WinApplication* app, x86::CPU& cpu)
 {
   NFS2_USE(cpu);
   NFS2_USE(app);
+    win32::Gamepad::startAssignment();
     // 0043d920  53                     -push ebx
     app->getMemory<x86::reg32>(cpu.esp-4) = cpu.ebx;
     cpu.esp -= 4;
