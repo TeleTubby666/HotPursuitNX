@@ -1087,10 +1087,7 @@ static void grTexClampMode(WinApplication* app, x86::CPU& cpu, GrChipID_t tmu, G
     NFS2_USE(t_clampmode);
     /*NFS2_ASSERT(s_clampmode == GR_TEXTURECLAMP_CLAMP);
     NFS2_ASSERT(t_clampmode == GR_TEXTURECLAMP_CLAMP);*/
-    if (g_voodooGraphics)
-    {
-        s_glideRenderer->setTextureWrap(s_clampmode == GR_TEXTURECLAMP_WRAP);
-    }
+    s_glideRenderer->setTextureWrap(s_clampmode == GR_TEXTURECLAMP_WRAP);
 }
 
 static void grGlideGetVersion(WinApplication* app, x86::CPU& cpu, char* version)
