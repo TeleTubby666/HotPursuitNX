@@ -1,5 +1,6 @@
 #include "voodoo2a.h"
 #include <lib/thread.h>
+#include <winapi/glide2x.h>
 
 namespace voodoo2a
 {
@@ -1838,6 +1839,7 @@ void sub_a83ac0(win32::WinApplication* app, x86::CPU& cpu)
     app->getMemory<x86::reg32>(cpu.esp) = cpu.eax;
     // 00a83acc  b94020a900             -mov ecx, 0xa92040
     cpu.ecx = 11083840 /*0xa92040*/;
+    win32::glide2x::addVideoModes(app, 0xa92018, 0xa922e8);
     // 00a83ad1  8b1d1c37a900           -mov ebx, dword ptr [0xa9371c]
     cpu.ebx = app->getMemory<x86::reg32>(x86::reg32(11089692) /* 0xa9371c */);
     // 00a83ad7  8b151837a900           -mov edx, dword ptr [0xa93718]

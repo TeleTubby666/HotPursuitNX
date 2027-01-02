@@ -1,5 +1,6 @@
 #include "nfs3hp.h"
 #include <lib/thread.h>
+#include <winapi/glide2x.h>
 
 namespace nfs3hp
 {
@@ -1356,6 +1357,7 @@ L_0x004bee5b:
     cpu.edx = cpu.edi;
     // 004bee5e  89f0                   -mov eax, esi
     cpu.eax = cpu.esi;
+    cpu.ecx = win32::glide2x::getVideoModeDepth(cpu.esi);
     // 004bee60  ff55f4                 -call dword ptr [ebp - 0xc]
     cpu.ip = app->getMemory<x86::reg32>(cpu.ebp + x86::reg32(-12) /* -0xc */);
     cpu.esp -= 4;

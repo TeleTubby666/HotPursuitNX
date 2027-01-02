@@ -50,6 +50,8 @@ static const GrScreenResolution_t GR_RESOLUTION_856x480 = 0xa;
 static const GrScreenResolution_t GR_RESOLUTION_512x256 = 0xb;
 static const GrScreenResolution_t GR_RESOLUTION_1024x768 = 0xc;
 //static const GrScreenResolution_t GR_RESOLUTION_NONE = 0xff;
+/* not part of Glide: added to a resolution by addVideoModes */
+static const GrScreenResolution_t GR_RESOLUTION_32BPP = 0x100;
 //static const GrScreenResolution_t GR_RESOLUTION_MIN = GR_RESOLUTION_320x200;
 //static const GrScreenResolution_t GR_RESOLUTION_MAX = GR_RESOLUTION_1024x768;
 
@@ -437,7 +439,9 @@ static x86::reg32 grSstWinOpen(WinApplication* app, x86::CPU& cpu, HWND hWnd,
     NFS2_USE(nAuxBuffers);
 
     x86::sreg32 width, height;
-    switch(resolution)
+    /* NFS II SE has no option for the color depth */
+    const x86::reg32 depth = (g_voodooGraphics || (resolution & GR_RESOLUTION_32BPP)) ? 32 : 16;
+    switch(resolution & ~GR_RESOLUTION_32BPP)
     {
     case GR_RESOLUTION_320x200:
         width = 320;
@@ -509,7 +513,7 @@ static x86::reg32 grSstWinOpen(WinApplication* app, x86::CPU& cpu, HWND hWnd,
         app->allocateResource(window);
     }
     s_renderer = new Renderer(app, window);
-    s_renderer->setVideoMode(width, height, 16);
+    s_renderer->setVideoMode(width, height, depth);
     app->allocateResource(s_renderer);
     s_glideRenderer = new GlideRenderer(s_renderer);
     app->allocateResource(s_glideRenderer);
@@ -1186,6 +1190,48 @@ static void guFogGenerateExp(WinApplication* app, x86::CPU& cpu, GrFog_t* fogtab
     }
 }
 
+struct VideoMode
+{
+    x86::reg32           width;
+    x86::reg32           height;
+    GrScreenResolution_t resolution;
+};
+
+/* the order of the list in the menu, NFS III saves the position */
+static const VideoMode s_videoModes[] = {
+    { 640,  480, GR_RESOLUTION_640x480 },
+    { 800,  600, GR_RESOLUTION_800x600 },
+    { 512,  384, GR_RESOLUTION_512x384 },
+    { 1024, 768, GR_RESOLUTION_1024x768 },
+};
+static const x86::reg32 s_videoModeCount = sizeof(s_videoModes) / sizeof(s_videoModes[0]);
+
+void addVideoModes(WinApplication* app, x86::reg32 modes, x86::reg32 resolutions)
+{
+    /* the table of the driver has 16 modes of 10 values, mode 0 is not used */
+    for (x86::reg32 mode = 1; mode <= 16; ++mode)
+    {
+        x86::reg32* entry = &app->getMemory<x86::reg32>(modes + mode * 40);
+        if (mode > 2 * s_videoModeCount)
+        {
+            entry[4] = 0;
+            continue;
+        }
+        const VideoMode& videoMode = s_videoModes[(mode - 1) % s_videoModeCount];
+        entry[0] = videoMode.width;
+        entry[1] = videoMode.height;
+        entry[2] = 16;
+        entry[3] = 4;
+        entry[4] = 1;
+        app->getMemory<x86::reg32>(resolutions + mode * 4) = videoMode.resolution
+                                                           | (getVideoModeDepth(mode) == 32 ? GR_RESOLUTION_32BPP : 0);
+    }
+}
+
+x86::reg32 getVideoModeDepth(x86::reg32 mode)
+{
+    return mode > s_videoModeCount && mode <= 2 * s_videoModeCount ? 32 : 16;
+}
 
 Library s_glide2xLibrary = win32::Library("glide2x.dll");
 Library* s_glide2xRegistry = &(s_glide2xLibrary
