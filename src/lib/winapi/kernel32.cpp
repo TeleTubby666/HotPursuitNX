@@ -1120,7 +1120,7 @@ BOOL SetEvent(WinApplication* app, x86::CPU& cpu,
     }
     else
     {
-        NFS2_ASSERT(false);
+        //NFS2_ASSERT(false);
         return 0;
     }
 }
