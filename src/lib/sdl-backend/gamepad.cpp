@@ -422,10 +422,10 @@ void Gamepad::setDefaultControls(WinApplication* app, x86::reg32 controls)
         0x0098ff01, /* steer right: left stick */
         0x0314ec01, /* gas: right trigger */
         0x0214ec01, /* brake: left trigger */
-        0x00000202, /* look behind: X */
-        0x00000002, /* camera: A */
-        0x00000102, /* handbrake: B */
-        0x00000302, /* horn: Y */
+        0x00000302, /* look behind: Y */
+        0x00000102, /* camera: B */
+        0x00000002, /* handbrake: A */
+        0x00000202, /* horn: X */
         0x00000502, /* shift up: right shoulder */
         0x00000402  /* shift down: left shoulder */
     };
