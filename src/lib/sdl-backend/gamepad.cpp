@@ -490,11 +490,11 @@ void Gamepad::setDefaultControlsNFS3(WinApplication* app, x86::reg32 controls, x
         0x00000002, /* handbrake: A */
         0x00000502, /* shift up: right shoulder */
         0x00000402, /* shift down: left shoulder */
-        0x00000102, /* camera: B */
+        0x00000302, /* camera: Y */
         0x00000802, /* horn: left stick */
-        0x00000302, /* look behind: Y */
-        0x00000602, /* reset the car: Back */
-        0x00000202, /* spike strips: X */
+        0x00000102, /* look behind: B */
+        0x00000702, /* reset the car: Start */
+        0x00000602, /* spike strips: Back */
         0x00000902  /* lights: right stick */
     };
     if (isKnown(player))
